@@ -136,13 +136,22 @@ Das Vorgehen folgt dem MIT-lizenzierten ioBroker-Adapter `inventwo/ioBroker.auto
 dann die Themen `<Board-ID>.events`, `.state` und `.matches` abonnieren. Bei Verbindungsverlust gibt es neue Versuche nach 3, 6, 12 … bis 60 s.
 Ein Konto mit Zwei-Faktor-Anmeldung funktioniert so nicht.
 
-**Zugangsdaten:** Datei `autodarts.json` im Datenordner (oder die Variablen `WP_AUTODARTS_EMAIL`, `WP_AUTODARTS_PASSWORD`, `WP_AUTODARTS_BOARD_ID`):
+**Einrichten in der Oberfläche:** Einstellungen → Wurfquelle. Dort wählst du zwischen Autodarts und Simulator (Wechsel ohne Neustart,
+die Wahl wird in `wurfquelle.json` im Datenordner gemerkt), trägst E-Mail, Passwort und Board-ID ein, prüfst mit „Verbindung testen“
+(Login, Ticket, Board-Kanal; es wird nichts gespeichert und eine laufende Verbindung bleibt unberührt) und speichert.
+Ein leeres Passwortfeld behält das gespeicherte Passwort. Das Passwort wird nie zurück an den Browser geschickt.
+
+**Zugangsdaten:** Datei `autodarts.json` im Datenordner (wird von der Oberfläche geschrieben, von Hand geht auch) oder die Variablen
+`WP_AUTODARTS_EMAIL`, `WP_AUTODARTS_PASSWORD`, `WP_AUTODARTS_BOARD_ID` (gewinnen und sperren die Felder in der Oberfläche):
 
 ```json
 { "email": "name@example.de", "password": "…", "boardId": "…" }
 ```
 
-Die Board-ID steht auf play.autodarts.io unter „Meine Boards“. Die Datei liegt bewusst nicht in der Datenbank, Export und Sicherungen enthalten das Passwort also nicht.
+Die Board-ID steht auf play.autodarts.io unter „Meine Boards“. Die Dateien liegen bewusst nicht in der Datenbank, Export und Sicherungen enthalten das Passwort also nicht.
+`WP_SOURCE` legt nur die Startquelle fest, solange noch nichts in den Einstellungen gewählt wurde; die Datenbank (`willy-simulator.db` bei `WP_SOURCE=simulator`) bleibt davon unberührt.
+
+**API:** `GET/PUT /api/source`, `PUT/DELETE /api/source/autodarts`, `POST /api/source/autodarts/test`.
 
 **Regeln im Code:** Nur die Segmente der Würfe zählen, jeder Dart wird einmal weitergegeben (Autodarts-Nummern werden ignoriert). „Board geleert“
 kommt einmal pro Takeout und nur, wenn vorher Darts gefallen sind. Unbekannte Nachrichten werden ignoriert.

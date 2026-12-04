@@ -5,6 +5,7 @@ import ui from '../components/ui.module.css';
 import { useSettings } from '../lib/settings';
 import styles from './SettingsScreen.module.css';
 import { DataSection } from './DataSection';
+import { SourceSection } from './SourceSection';
 import { SpeechSection } from './SpeechSection';
 
 interface SettingsScreenProps {
@@ -180,6 +181,8 @@ export function SettingsScreen({ onBack }: SettingsScreenProps) {
           </div>
         </section>
         <SpeechSection />
+
+        <SourceSection />
 
         <DataSection />
       </main>

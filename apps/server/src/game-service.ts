@@ -25,8 +25,8 @@ export interface GameServiceDeps {
   players: PlayerRegistry;
   sources: readonly ThrowSource[];
   monitor: ConnectionMonitor;
-  /** Present when the simulator is the active source. */
-  simulator?: SimulatorSource;
+  /** Returns the simulator while it is the active source (it can change while the server runs). */
+  simulator?: SimulatorSource | (() => SimulatorSource | undefined);
   now?: () => Date;
   newId?: () => string;
   /** The data cannot be changed (database from a newer version): every command is refused with this text. */
@@ -75,7 +75,7 @@ export class GameService extends EventEmitter<{ change: [] }> {
       version: this.version,
       players: this.deps.players.list(),
       connection: this.deps.monitor.view(),
-      simulator: this.deps.simulator !== undefined,
+      simulator: this.simulator() !== undefined,
       match: this.current?.view ?? null,
       storageNotice: this.deps.readOnlyNotice ?? null,
     };
@@ -248,10 +248,14 @@ export class GameService extends EventEmitter<{ change: [] }> {
   }
 
   private requireSimulator(): SimulatorSource {
-    if (!this.deps.simulator) {
-      throw new CommandError('no-simulator', 'Der Simulator ist nicht aktiv');
-    }
-    return this.deps.simulator;
+    const simulator = this.simulator();
+    if (!simulator) throw new CommandError('no-simulator', 'Der Simulator ist nicht aktiv');
+    return simulator;
+  }
+
+  private simulator(): SimulatorSource | undefined {
+    const { simulator } = this.deps;
+    return typeof simulator === 'function' ? simulator() : simulator;
   }
 
   private append(body: GameEventBody): void {

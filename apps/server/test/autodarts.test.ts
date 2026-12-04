@@ -2,7 +2,15 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { CREDENTIALS_FILE, loadCredentials } from '../src/autodarts-credentials';
+import {
+  CREDENTIALS_FILE,
+  credentialsFromEnv,
+  deleteCredentials,
+  readSourceChoice,
+  readStoredCredentials,
+  saveCredentials,
+  saveSourceChoice,
+} from '../src/source-settings';
 import { AutodartsCloudSource } from '../src/sources/autodarts-cloud';
 import type { SocketLike } from '../src/sources/autodarts-cloud';
 import { parseAutodartsMessage, segmentOf } from '../src/sources/autodarts-messages';
@@ -288,7 +296,7 @@ describe('AutodartsCloudSource', () => {
   });
 });
 
-describe('loadCredentials', () => {
+describe('Zugangsdaten und Quellenwahl im Datenordner', () => {
   const dirs: string[] = [];
   afterEach(() => dirs.splice(0).forEach((d) => rmSync(d, { recursive: true, force: true })));
   const dir = () => {
@@ -297,28 +305,44 @@ describe('loadCredentials', () => {
     return d;
   };
 
-  it('liest die Datei im Datenordner', () => {
+  it('speichert, liest und löscht die Zugangsdaten', () => {
+    const d = join(dir(), 'neu');
+    expect(readStoredCredentials(d)).toBeNull();
+    saveCredentials(d, creds);
+    expect(readStoredCredentials(d)).toEqual(creds);
+    deleteCredentials(d);
+    expect(readStoredCredentials(d)).toBeNull();
+  });
+
+  it('liest die von Hand angelegte Datei', () => {
     const d = dir();
     writeFileSync(join(d, CREDENTIALS_FILE), JSON.stringify(creds));
-    expect(loadCredentials(d, {})).toEqual(creds);
+    expect(readStoredCredentials(d)).toEqual(creds);
+  });
+
+  it('behandelt kaputte oder unvollständige Dateien wie "nicht vorhanden"', () => {
+    const d = dir();
+    writeFileSync(join(d, CREDENTIALS_FILE), '{kaputt');
+    expect(readStoredCredentials(d)).toBeNull();
+    writeFileSync(join(d, CREDENTIALS_FILE), JSON.stringify({ email: 'a' }));
+    expect(readStoredCredentials(d)).toBeNull();
+  });
+
+  it('merkt sich die gewählte Quelle', () => {
+    const d = dir();
+    expect(readSourceChoice(d)).toBeNull();
+    saveSourceChoice(d, 'autodarts');
+    expect(readSourceChoice(d)).toBe('autodarts');
   });
 
   it('bevorzugt die Umgebung', () => {
+    expect(credentialsFromEnv({})).toBeNull();
     expect(
-      loadCredentials(dir(), {
+      credentialsFromEnv({
         WP_AUTODARTS_EMAIL: 'x@y.de',
         WP_AUTODARTS_PASSWORD: 'p',
         WP_AUTODARTS_BOARD_ID: 'b',
       }),
     ).toEqual({ email: 'x@y.de', password: 'p', boardId: 'b' });
-  });
-
-  it('erklärt, was fehlt', () => {
-    expect(() => loadCredentials(dir(), {})).toThrow(/Keine Autodarts-Zugangsdaten/);
-    const d = dir();
-    writeFileSync(join(d, CREDENTIALS_FILE), '{kaputt');
-    expect(() => loadCredentials(d, {})).toThrow(/keine gültige JSON/);
-    writeFileSync(join(d, CREDENTIALS_FILE), JSON.stringify({ email: 'a' }));
-    expect(() => loadCredentials(d, {})).toThrow(/email, password und boardId/);
   });
 });

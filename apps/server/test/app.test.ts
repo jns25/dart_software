@@ -231,7 +231,7 @@ describe('WebSocket', () => {
   it('verweigert den Spielstart, wenn die Wurfquelle getrennt ist', async () => {
     const client = await newClient();
     await client.waitFor((m) => m.type === 'state');
-    await app.simulator!.stop();
+    await app.sources.simulator!.stop();
     await client.waitFor((m) => m.type === 'state' && m.snapshot.connection.level === 'red');
     client.send({
       id: 's1',
@@ -316,13 +316,17 @@ describe('WebSocket – Robustheit', () => {
 });
 
 describe('Start', () => {
-  it('verlangt für WP_SOURCE=autodarts die Zugangsdaten', async () => {
-    await expect(
-      buildApp({
-        config: { host: '127.0.0.1', port: 0, source: 'autodarts', seedPlayers: false },
-        logger: false,
-      }),
-    ).rejects.toThrow(/Zugangsdaten/);
+  it('startet mit Autodarts auch ohne Zugangsdaten und meldet, was fehlt', async () => {
+    const app = await buildApp({
+      config: { host: '127.0.0.1', port: 0, source: 'autodarts', seedPlayers: false },
+      logger: false,
+    });
+    await app.listen();
+    const state = app.service.snapshot();
+    expect(state.connection.level).toBe('red');
+    expect(state.connection.components[0]?.detail).toMatch(/Zugangsdaten fehlen/);
+    expect(state.simulator).toBe(false);
+    await app.close();
   });
 });
 

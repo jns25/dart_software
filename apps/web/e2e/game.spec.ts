@@ -6,6 +6,7 @@ import { openStartScreen, startMatch, takeout, throwDart, turn } from './helpers
 // Einstellungen liegen jetzt auch auf dem Server: jeder Test beginnt mit den Standardwerten.
 test.beforeEach(async ({ request }) => {
   await request.delete('/api/settings');
+  await request.put('/api/source', { data: { active: 'simulator' } });
 });
 
 test('501 Double Out mit 3 Spielern: ein Leg bis zum Checkout', async ({ page }) => {
@@ -301,4 +302,35 @@ test('Daten: Sicherung anlegen, Export und Import ohne Doppelte', async ({ page,
     buffer: Buffer.from('{"hallo":1}'),
   });
   await expect(page.getByText('keine gültige Willy-Pally-Exportdatei')).toBeVisible();
+});
+
+test('Wurfquelle: Autodarts einrichten, testen und wieder auf den Simulator wechseln', async ({
+  page,
+}) => {
+  await openStartScreen(page);
+  await page.getByRole('link', { name: 'Einstellungen' }).click();
+  const source = page.getByTestId('source');
+  await expect(source.getByTestId('source-status')).toContainText('Verbunden');
+
+  // Ohne Zugangsdaten: Autodarts ist gewählt, aber nicht bereit; getestet wird erst mit vollen Feldern.
+  await source.getByTestId('source-autodarts').click();
+  await expect(source.getByTestId('source-status')).toContainText('Zugangsdaten fehlen');
+  await expect(source.getByTestId('autodarts-test')).toBeDisabled();
+
+  await source.getByTestId('autodarts-email').fill('spieler@example.de');
+  await source.getByTestId('autodarts-password').fill('geheim');
+  await source.getByTestId('autodarts-board').fill('board-123');
+  await expect(source.getByTestId('autodarts-test')).toBeEnabled();
+  await source.getByTestId('autodarts-save').click();
+  await expect(source.getByTestId('autodarts-password')).toHaveValue('');
+  await expect(source.getByTestId('autodarts-password')).toHaveAttribute(
+    'placeholder',
+    /gespeichert/,
+  );
+
+  // Zurück zum Simulator: die Verbindung steht sofort wieder, das Bedienfeld ist da.
+  await source.getByTestId('source-simulator').click();
+  await expect(source.getByTestId('source-status')).toContainText('Verbunden');
+  await page.getByTestId('settings-back').click();
+  await expect(page.getByTestId('connection-pill')).toContainText('Bereit');
 });

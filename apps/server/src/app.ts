@@ -2,6 +2,7 @@ import { createReadStream, existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import fastifyStatic from '@fastify/static';
 import Fastify from 'fastify';
+import { z } from 'zod';
 import type { FastifyInstance } from 'fastify';
 import { ConnectionMonitor } from './connection';
 import { backupBeforeImport, describeBackups, manualBackup } from './db/backup';
@@ -24,10 +25,18 @@ import { MemoryEventStore } from './event-store';
 import type { EventStore } from './event-store';
 import { GameService } from './game-service';
 import { newPlayerSchema, playerPatchSchema, PlayerRegistry } from './players';
-import { AutodartsCloudSource } from './sources/autodarts-cloud';
+import {
+  credentialsFromEnv,
+  deleteCredentials,
+  readSourceChoice,
+  readStoredCredentials,
+  saveCredentials,
+  saveSourceChoice,
+} from './source-settings';
 import type { AutodartsCredentials } from './sources/autodarts-cloud';
-import { SimulatorSource } from './sources/simulator';
-import type { ThrowSource } from './sources/types';
+import { testAutodartsConnection } from './sources/autodarts-test';
+import type { ConnectionTestResult } from './sources/autodarts-test';
+import { SourceManager } from './sources/manager';
 import { attachWebSocket } from './ws';
 
 export interface AppOptions {
@@ -47,8 +56,12 @@ export interface AppOptions {
   storage?: Storage;
   /** Version recorded with new matches. */
   appVersion?: string;
-  /** Login for `WP_SOURCE=autodarts`. */
+  /** Folder for `autodarts.json` and `wurfquelle.json`; without it the choice only lives in memory (tests). */
+  dataDir?: string;
+  /** Login for Autodarts, overriding the stored one (tests). */
   credentials?: AutodartsCredentials;
+  /** Replaces the connection test (tests). */
+  testConnection?: (credentials: AutodartsCredentials) => Promise<ConnectionTestResult>;
 }
 
 export interface App {
@@ -59,7 +72,7 @@ export interface App {
   templates: TemplateRepository;
   /** Raw throw-source messages (only with a database). */
   sourceLog: SourceLog | undefined;
-  simulator: SimulatorSource | undefined;
+  sources: SourceManager;
   /** Starts the sources and begins listening; resolves with the port actually used. */
   listen(): Promise<number>;
   close(): Promise<void>;
@@ -76,20 +89,18 @@ export async function buildApp(options: AppOptions): Promise<App> {
   const sourceLog = storage && !storage.readOnly ? new SourceLog(storage.db) : undefined;
   sourceLog?.prune();
 
-  let simulator: SimulatorSource | undefined;
-  const sources: ThrowSource[] = [];
-  if (config.source === 'simulator') {
-    simulator = new SimulatorSource({ seed: options.simulatorSeed });
-    sources.push(simulator);
-  } else {
-    if (!options.credentials) throw new Error('Für WP_SOURCE=autodarts fehlen die Zugangsdaten.');
-    sources.push(
-      new AutodartsCloudSource({
-        credentials: options.credentials,
-        onRaw: (text) => sourceLog?.record('autodarts', text.slice(0, 4000)),
-      }),
-    );
-  }
+  // The login: environment variables win, then the file from the settings screen.
+  let credentials: AutodartsCredentials | null =
+    options.credentials ??
+    credentialsFromEnv() ??
+    (options.dataDir ? readStoredCredentials(options.dataDir) : null);
+  const initial = (options.dataDir ? readSourceChoice(options.dataDir) : null) ?? config.source;
+  const sources = new SourceManager({
+    initial,
+    credentials,
+    simulatorSeed: options.simulatorSeed,
+    onRaw: (text) => sourceLog?.record('autodarts', text.slice(0, 4000)),
+  });
 
   const players = storage
     ? new PlayerRegistry(undefined, undefined, new SqlitePlayerRepository(storage.db))
@@ -100,7 +111,12 @@ export async function buildApp(options: AppOptions): Promise<App> {
       ? new SqliteEventStore(storage.db, options.appVersion ?? 'dev')
       : new MemoryEventStore());
   // Demo players only fill an empty list, and never touch a database that is read-only.
-  if (config.seedPlayers && simulator && !storage?.readOnly && players.list().length === 0) {
+  if (
+    config.seedPlayers &&
+    initial === 'simulator' &&
+    !storage?.readOnly &&
+    players.list().length === 0
+  ) {
     for (const name of DEMO_PLAYERS) players.create({ name });
   }
 
@@ -110,15 +126,15 @@ export async function buildApp(options: AppOptions): Promise<App> {
   const templates: TemplateRepository = storage
     ? new SqliteTemplateRepository(storage.db)
     : new MemoryTemplateRepository();
-  const monitor = new ConnectionMonitor(sources);
+  const monitor = new ConnectionMonitor([sources]);
   const service = new GameService({
     store,
     readOnlyNotice: storage?.readOnly ? storage.notice : null,
     log: (message) => fastify.log.error(message),
     players,
-    sources,
+    sources: [sources],
     monitor,
-    simulator,
+    simulator: () => sources.simulator,
     onState:
       storage && !storage.readOnly
         ? (matchId, state) => projectDarts(storage.db, matchId, state)
@@ -226,6 +242,76 @@ export async function buildApp(options: AppOptions): Promise<App> {
     return reply.code(204).send();
   });
 
+  // -- throw source ---------------------------------------------------------------------------
+  const sourceView = () => ({
+    active: sources.active,
+    autodarts: {
+      email: credentials?.email ?? '',
+      boardId: credentials?.boardId ?? '',
+      hasPassword: credentials !== null,
+      /** Login comes from environment variables and cannot be changed here. */
+      fromEnvironment: credentialsFromEnv() !== null,
+      canSave: options.dataDir !== undefined,
+    },
+  });
+  const credentialsBody = z.object({
+    email: z.string().trim().min(1, 'E-Mail fehlt'),
+    password: z.string().optional(),
+    boardId: z.string().trim().min(1, 'Board-ID fehlt'),
+  });
+  /** The login from the form; an empty password means "keep the stored one". */
+  const resolveCredentials = (body: unknown): AutodartsCredentials | string => {
+    const parsed = credentialsBody.safeParse(body);
+    if (!parsed.success) return parsed.error.issues[0]?.message ?? 'Ungültige Angaben';
+    const password = parsed.data.password || credentials?.password;
+    if (!password) return 'Passwort fehlt';
+    return { email: parsed.data.email, password, boardId: parsed.data.boardId };
+  };
+
+  fastify.get('/api/source', async () => sourceView());
+  fastify.put('/api/source', async (request, reply) => {
+    const body = z.object({ active: z.enum(['simulator', 'autodarts']) }).safeParse(request.body);
+    if (!body.success) return reply.code(400).send({ error: 'Ungültige Wurfquelle' });
+    await sources.select(body.data.active);
+    if (options.dataDir) saveSourceChoice(options.dataDir, body.data.active);
+    service.touch();
+    return sourceView();
+  });
+  fastify.put('/api/source/autodarts', async (request, reply) => {
+    if (credentialsFromEnv()) {
+      return reply
+        .code(409)
+        .send({ error: 'Die Zugangsdaten kommen aus Umgebungsvariablen und sind hier gesperrt.' });
+    }
+    if (!options.dataDir) return reply.code(501).send({ error: 'Kein Datenordner aktiv' });
+    const resolved = resolveCredentials(request.body);
+    if (typeof resolved === 'string') return reply.code(400).send({ error: resolved });
+    saveCredentials(options.dataDir, resolved);
+    credentials = resolved;
+    await sources.setCredentials(resolved);
+    service.touch();
+    return sourceView();
+  });
+  fastify.delete('/api/source/autodarts', async (_request, reply) => {
+    if (credentialsFromEnv()) {
+      return reply
+        .code(409)
+        .send({ error: 'Die Zugangsdaten kommen aus Umgebungsvariablen und sind hier gesperrt.' });
+    }
+    if (!options.dataDir) return reply.code(501).send({ error: 'Kein Datenordner aktiv' });
+    deleteCredentials(options.dataDir);
+    credentials = null;
+    await sources.setCredentials(null);
+    service.touch();
+    return sourceView();
+  });
+  // Tries the login from the form without saving it and without touching the running connection.
+  fastify.post('/api/source/autodarts/test', async (request, reply) => {
+    const resolved = resolveCredentials(request.body);
+    if (typeof resolved === 'string') return reply.code(400).send({ error: resolved });
+    return (options.testConnection ?? testAutodartsConnection)(resolved);
+  });
+
   // -- export, import, backups ---------------------------------------------------------------
   const now = () => new Date();
   const version = options.appVersion ?? 'dev';
@@ -290,16 +376,16 @@ export async function buildApp(options: AppOptions): Promise<App> {
     settings,
     templates,
     sourceLog,
-    simulator,
+    sources,
     async listen() {
-      for (const source of sources) await source.start();
+      await sources.start();
       await fastify.listen({ host: config.host, port: config.port });
       const address = fastify.server.address();
       return typeof address === 'object' && address ? address.port : config.port;
     },
     async close() {
       await hub.close();
-      for (const source of sources) await source.stop();
+      await sources.stop();
       await fastify.close();
       storage?.db.close();
     },
