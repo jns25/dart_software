@@ -67,6 +67,7 @@ test('15 Spieler: alle sichtbar, der aktive Spieler bleibt im Bild', async ({ pa
   await page.getByTestId('start').click();
 
   const rows = page.getByTestId('player-row');
+  await expect(rows.first()).toBeVisible(); // count() wartet nicht auf das Rendern
   expect(await rows.count()).toBeGreaterThanOrEqual(15);
 
   // Spieler für Spieler weiterschalten, bis weit unten in der Liste.

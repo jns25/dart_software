@@ -142,7 +142,8 @@ export function SourceSection() {
   }
 
   const choose = (active: SourceKind) =>
-    run('switch', async () => apply(await call<SourceInfo>('/api/source', 'PUT', { active })));
+    // Only the choice changes: what was typed into the form stays.
+    run('switch', async () => setInfo(await call<SourceInfo>('/api/source', 'PUT', { active })));
 
   const save = (event: FormEvent) => {
     event.preventDefault();
