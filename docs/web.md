@@ -81,8 +81,31 @@ dem Standard-Klang. Die Namen: `hitSingle`, `hitDouble`, `hitTriple`, `hitOuterB
 `ton`, `ton40`, `oneEighty`, `checkout`, `legWon`, `matchWon`, `nextPlayer`. Ausgewählt wird das Pack unter
 Einstellungen → Ton; dort lassen sich auch alle Klänge anhören.
 
-Noch offen aus PLAN §3.8/§3.9: Sprecher (Ansagen, Piper), Lautstärke für Sprecher und Musik, Ducking
-(die Weiche `AudioManager.duck` ist da), Einlaufsound pro Spieler.
+## Sprecher
+
+Der Sprecher (`src/audio/announce.ts`, `speech.ts`) nutzt die Sprachausgabe des Browsers (Web Speech API) mit
+einer installierten deutschen Stimme. Das läuft ohne Internet, solange die Stimme lokal ist: Windows bringt
+„Katja“ und „Hedda“ mit, die „Google“-Stimmen von Chrome brauchen dagegen Internet und stehen deshalb in der
+Auswahl mit Hinweis und werden bei „Automatisch“ nur als letzte Wahl genommen.
+
+| Ansage | Beispiel | Standard |
+|---|---|---|
+| Punkte der Aufnahme | „Hundertachtzig!“, „Sechsundzwanzig.“ | an |
+| Rest nach der Aufnahme | „Jonas, du brauchst zweiunddreißig.“ | an |
+| Überworfen | „Überworfen!“ und der unveränderte Rest | an |
+| Leg, Satz, Spiel gewonnen | „Spiel, Jonas!“ / „Leg und Match, Jonas!“ | an |
+| Wer als Nächstes dran ist | „Lisa, du bist dran.“ | aus |
+| Jeder einzelne Dart | „Triple zwanzig“ | aus |
+
+Wortlaut, Stimme, Lautstärke und Tempo stehen unter Einstellungen → Sprecher; Platzhalter sind `{name}` und
+`{rest}`, Zahlen werden im Code in Wörter umgewandelt (`zahlZuWort` aus der Engine). Der Name wird so gesprochen,
+wie er beim Spieler als Aussprachename steht (`callName`). Während der Sprecher redet, werden die Effekte
+leiser (Ducking); Sätze überlappen nie, bei mehr als sechs wartenden werden die ältesten verworfen. Ton stumm
+schaltet auch den Sprecher. Bei Laden, neuem Spiel, Rückgängig und Korrekturen wird nichts angesagt.
+
+**Noch nicht gebaut:** Piper mit der Stimme Thorsten und der Cache auf dem Server (PLAN §3.9, bessere
+Qualität und feste Antwortzeit), eine Oberfläche für den Aussprachenamen pro Spieler, Einlaufsound pro Spieler,
+Musik als eigene Lautstärke-Kategorie.
 
 ## Entscheidungen
 

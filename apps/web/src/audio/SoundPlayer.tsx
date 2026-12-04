@@ -1,9 +1,11 @@
 import { useEffect, useRef } from 'react';
 import { useSettings } from '../lib/settings';
 import { useApp } from '../lib/socket';
+import { nextAnnouncements } from './announce';
 import { nextCues } from './cues';
 import type { CueTracker } from './cues';
 import { audio, STANDARD_PACK, STANDARD_PACK_ID } from './manager';
+import { announcer } from './speech';
 
 /**
  * Renders nothing: turns match updates into sounds and keeps the audio manager in step with the
@@ -15,6 +17,8 @@ export function SoundPlayer() {
   const muted = useSettings((s) => s.soundMuted);
   const volume = useSettings((s) => s.effectsVolume);
   const pack = useSettings((s) => s.soundPack);
+  const speech = useSettings((s) => s.speech);
+  const players = useApp((s) => s.snapshot?.players);
   const tracker = useRef<CueTracker | null>(null);
 
   useEffect(() => {
@@ -55,15 +59,34 @@ export function SoundPlayer() {
     };
   }, [pack, pushToast]);
 
+  // The announcer reads these when a match update arrives; a ref keeps them out of the dependencies,
+  // so changing a setting never re-announces the current state.
+  const speechRef = useRef({ speech, muted, players });
+  speechRef.current = { speech, muted, players };
+
   useEffect(() => {
     if (!match) {
       tracker.current = null;
+      announcer.cancel();
       return;
     }
-    const { cues, tracker: next } = nextCues(tracker.current, match);
+    const previous = tracker.current;
+    if (previous && previous.matchId !== match.id) announcer.cancel();
+    const { cues, tracker: next } = nextCues(previous, match);
     tracker.current = next;
     for (const cue of cues) audio.play(cue.event, cue.delayMs);
+
+    const current = speechRef.current;
+    if (!current.muted) {
+      const names = new Map((current.players ?? []).map((p) => [p.id, p.callName]));
+      const lines = nextAnnouncements(previous, match, { names, speech: current.speech });
+      announcer.say(lines, current.speech);
+    }
   }, [match]);
+
+  useEffect(() => {
+    if (muted || !speech.enabled) announcer.cancel();
+  }, [muted, speech.enabled]);
 
   return null;
 }

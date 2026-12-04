@@ -1,6 +1,8 @@
 import { x01ConfigSchema } from '@willy-pally/engine';
 import type { X01Config } from '@willy-pally/engine';
 import { create } from 'zustand';
+import { DEFAULT_SPEECH, parseSpeechSettings } from './speech-settings';
+import type { SpeechSettings } from './speech-settings';
 
 const KEY = 'willy-pally.settings.v1';
 
@@ -19,6 +21,8 @@ export interface Settings {
   effectsVolume: number;
   /** Folder name of the sound pack; `standard` is the built-in one. */
   soundPack: string;
+  /** Announcer: voice, volume, which announcements and their wording. */
+  speech: SpeechSettings;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -31,6 +35,7 @@ export const DEFAULT_SETTINGS: Settings = {
   soundMuted: false,
   effectsVolume: 0.8,
   soundPack: 'standard',
+  speech: DEFAULT_SPEECH,
 };
 
 /** Merges stored values key by key: unknown keys stay out, missing ones get the default. */
@@ -63,6 +68,7 @@ export function mergeSettings(raw: unknown): Settings {
       typeof stored.soundPack === 'string' && stored.soundPack.length > 0
         ? stored.soundPack
         : DEFAULT_SETTINGS.soundPack,
+    speech: parseSpeechSettings(stored.speech),
   };
 }
 
@@ -93,6 +99,7 @@ export const useSettings = create<SettingsStore>((set, get) => ({
       soundMuted: state.soundMuted,
       effectsVolume: state.effectsVolume,
       soundPack: state.soundPack,
+      speech: state.speech,
     };
     try {
       localStorage.setItem(KEY, JSON.stringify(values));

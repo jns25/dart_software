@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import type * as Synth from '../src/audio/synth';
 import { openStartScreen, startMatch, takeout, throwDart, turn } from './helpers';
 
@@ -144,4 +145,84 @@ test('Alle eingebauten Sounds sind hörbar, ohne zu übersteuern', async ({ page
     expect(lastSound, `${name} dauert zu lange`).toBeLessThan(3.5);
   }
   expect(Object.keys(report)).toHaveLength(14);
+});
+
+/** Replaces the system voice by a recorder, so the test sees what would be said. */
+async function recordSpeech(page: Page): Promise<() => Promise<string[]>> {
+  await page.addInitScript(() => {
+    const spoken: string[] = [];
+    (window as unknown as { __spoken: string[] }).__spoken = spoken;
+    const voice = { voiceURI: 'fake-de', name: 'Test Deutsch', lang: 'de-DE', localService: true };
+    // A plain stand-in for the utterance: the real one refuses a made-up voice object.
+    Object.defineProperty(window, 'SpeechSynthesisUtterance', {
+      configurable: true,
+      value: class {
+        voice: unknown = null;
+        lang = '';
+        volume = 1;
+        rate = 1;
+        onstart: ((event: Event) => void) | null = null;
+        onend: ((event: Event) => void) | null = null;
+        onerror: ((event: Event) => void) | null = null;
+        constructor(readonly text: string) {}
+      },
+    });
+    Object.defineProperty(window, 'speechSynthesis', {
+      configurable: true,
+      value: {
+        speak(utterance: SpeechSynthesisUtterance) {
+          spoken.push(utterance.text);
+          utterance.onstart?.(new Event('start') as SpeechSynthesisEvent);
+          setTimeout(() => utterance.onend?.(new Event('end') as SpeechSynthesisEvent), 0);
+        },
+        cancel() {},
+        getVoices: () => [voice],
+        addEventListener() {},
+        removeEventListener() {},
+      },
+    });
+  });
+  return () => page.evaluate(() => (window as unknown as { __spoken: string[] }).__spoken.slice());
+}
+
+test('Der Sprecher sagt Punkte und Rest an, aber nichts beim Rückgängig', async ({ page }) => {
+  const spoken = await recordSpeech(page);
+  await startMatch(page, ['Jonas', 'Lisa']);
+  await throwDart(page, 'T20');
+  await throwDart(page, 'T20');
+  await throwDart(page, 'T20');
+  await expect
+    .poll(spoken)
+    .toEqual(['Hundertachtzig!', 'Jonas, du brauchst dreihunderteinundzwanzig.']);
+
+  await page.getByRole('button', { name: 'Rückgängig' }).click();
+  await expect(page.getByTestId('active-remaining')).toHaveText('381');
+  await page.waitForTimeout(300);
+  expect(await spoken()).toHaveLength(2);
+});
+
+test('Sprecher-Einstellungen: Stimme, Probe und eigener Wortlaut', async ({ page }) => {
+  const spoken = await recordSpeech(page);
+  await openStartScreen(page);
+  await page.getByRole('link', { name: 'Einstellungen' }).click();
+
+  await expect(page.getByRole('option', { name: /Test Deutsch/ })).toHaveCount(2); // automatisch + Stimme
+  await page.getByRole('button', { name: 'Probe sprechen' }).click();
+  await expect
+    .poll(spoken)
+    .toEqual(['Hundertachtzig!', 'Jonas, du brauchst hunderteinundvierzig.']);
+
+  const rest = page.getByLabel('Rest nach der Aufnahme').last();
+  await rest.fill('{name} hat noch {rest}');
+  await page.getByRole('button', { name: 'Probe sprechen' }).click();
+  await expect
+    .poll(async () => (await spoken()).at(-1))
+    .toBe('Jonas hat noch hunderteinundvierzig');
+
+  await page.getByRole('button', { name: 'Wortlaut zurücksetzen' }).click();
+  await expect(rest).toHaveValue('{name}, du brauchst {rest}.');
+
+  await page.getByLabel('Ansagen sprechen').uncheck();
+  await page.reload();
+  await expect(page.getByLabel('Ansagen sprechen')).not.toBeChecked();
 });

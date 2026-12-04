@@ -1,0 +1,122 @@
+import { zahlZuWort } from '@willy-pally/engine';
+import type { DartRecord, Segment } from '@willy-pally/engine';
+import type { SpeechSettings } from '../lib/speech-settings';
+import type { CueTracker, MatchSnapshot } from './cues';
+
+export interface AnnounceContext {
+  /** How to pronounce each player's name, by player id. */
+  names: ReadonlyMap<string, string>;
+  speech: SpeechSettings;
+}
+
+const WORDS = (n: number): string => (n === 0 ? 'null' : zahlZuWort(n));
+
+/** What the announcer says for one dart ("Triple zwanzig"). */
+export function dartSpoken(segment: Segment): string {
+  switch (segment.ring) {
+    case 'S':
+      return `Single ${WORDS(segment.sector)}`;
+    case 'D':
+      return `Double ${WORDS(segment.sector)}`;
+    case 'T':
+      return `Triple ${WORDS(segment.sector)}`;
+    case 'SB':
+      return 'Fünfundzwanzig';
+    case 'DB':
+      return 'Bull';
+    case 'MISS':
+      return 'Daneben';
+  }
+}
+
+/** Fills `{name}`, `{rest}` and `{punkte}` into a template. Unknown placeholders stay as they are. */
+export function fillTemplate(
+  template: string,
+  values: { name?: string; rest?: number; punkte?: number },
+): string {
+  return template.replace(/\{(name|rest|punkte)\}/g, (match, key: 'name' | 'rest' | 'punkte') => {
+    const value = values[key];
+    if (value === undefined) return match;
+    return typeof value === 'number' ? WORDS(value) : value;
+  });
+}
+
+/** The score of a turn as spoken: "Hundertachtzig!" for big ones, a plain full stop otherwise. */
+function scoreLine(scored: number): string {
+  return `${WORDS(scored).replace(/^./, (c) => c.toUpperCase())}${scored >= 100 ? '!' : '.'}`;
+}
+
+/**
+ * The sentences the announcer should say for a new match state (PLAN.md §3.9), in order. Follows the
+ * same rules as the sound cues: nothing for the first state of a match, for Undo or for corrections.
+ */
+export function nextAnnouncements(
+  previous: CueTracker | null,
+  match: MatchSnapshot,
+  context: AnnounceContext,
+): string[] {
+  if (!previous || previous.matchId !== match.id || !context.speech.enabled) return [];
+  const { say, templates } = context.speech;
+  const { state } = match;
+  const lines: string[] = [];
+  const nameOf = (id: string): string =>
+    context.names.get(id) ?? state.players.find((p) => p.id === id)?.name ?? id;
+
+  if (say.darts) {
+    const fresh: DartRecord[] = state.turns
+      .flatMap((turn) => [...turn.darts, ...turn.extraDarts])
+      .filter((dart) => dart.id > previous.maxDartId)
+      .sort((a, b) => a.id - b.id);
+    for (const dart of fresh) lines.push(dartSpoken(dart.segment));
+  }
+
+  const news = state.derived.filter((d) => d.atSeq > previous.eventCount);
+  let setWon = false;
+  let legWon = false;
+  let matchEnded = false;
+  let winnerId = '';
+  for (const derived of news) {
+    if (derived.type === 'TurnEnded') {
+      const turn = state.turns[derived.turnIndex];
+      if (!turn || derived.reason === 'checkout') continue;
+      const name = nameOf(turn.playerId);
+      if (derived.reason === 'bust') {
+        if (say.bust) lines.push(fillTemplate(templates.bust, { name }));
+        if (say.rest) {
+          lines.push(fillTemplate(templates.rest, { name, rest: turn.startRemaining }));
+        }
+      } else {
+        if (say.score) lines.push(scoreLine(turn.scored));
+        if (say.rest && turn.endRemaining > 0) {
+          lines.push(fillTemplate(templates.rest, { name, rest: turn.endRemaining }));
+        }
+      }
+    } else if (derived.type === 'LegWon') {
+      legWon = true;
+      winnerId = derived.playerId;
+    } else if (derived.type === 'SetWon') {
+      setWon = true;
+      winnerId = derived.playerId;
+    } else if (derived.type === 'MatchEnded') {
+      matchEnded = true;
+      winnerId = derived.winnerId;
+    }
+  }
+
+  const resultTemplate = matchEnded
+    ? templates.matchWon
+    : setWon
+      ? templates.setWon
+      : legWon
+        ? templates.legWon
+        : null;
+  if (resultTemplate && say.result) {
+    lines.push(fillTemplate(resultTemplate, { name: nameOf(winnerId) }));
+  }
+
+  const opened = state.turns.length > previous.turnCount;
+  if (!resultTemplate && opened && state.phase !== 'finished' && say.next) {
+    lines.push(fillTemplate(templates.next, { name: nameOf(state.activePlayerId) }));
+  }
+  return lines;
+}

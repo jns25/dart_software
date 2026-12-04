@@ -7,7 +7,7 @@
 | 2 – Server-Kern | teilweise | 04.12.2026 | Schlank: Fastify, WebSocket, Simulator, GameService, Spieler im Speicher. Offen: SQLite/Backups, darts-caller-Adapter, Einstellungen, Statistik-Projektion (`docs/server.md`) |
 | 3 – Web-Grundgerüst und Spielbildschirm | fertig (Simulator) | 04.12.2026 | Start- und Spielbildschirm, Scheibe, Checkout-Leiste, Korrekturen, Simulator-Panel, 3 E2E-Szenarien grün, Details in `docs/web.md`. Noch nicht am echten Board geprüft |
 | 4 – Korrekturen und Robustheit | offen | | |
-| 5 – Ton und Sprecher | teilweise | 04.12.2026 | Effekte fertig: Audio-Manager, synthetisiertes Standard-Pack, eigene Packs per `manifest.json`, Einstellungsseite (`docs/web.md`). Offen: Sprecher (Ansagen, Piper, Web-Speech-Fallback), Sprecher-Lautstärke, Ducking, Einlaufsound |
+| 5 – Ton und Sprecher | teilweise | 04.12.2026 | Effekte und Sprecher mit Browser-Stimme fertig (Ansagen, Vorlagen, Ducking, Einstellungen, `docs/web.md`). Offen: Piper/Thorsten mit Cache auf dem Server, Aussprachename pro Spieler bearbeiten, Einlaufsound |
 | 6 – Statistiken und Historie | offen | | |
 | 7 – Feinschliff und Start | offen | | |
 

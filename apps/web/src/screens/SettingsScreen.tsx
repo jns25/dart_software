@@ -4,6 +4,7 @@ import { audio, STANDARD_PACK_ID } from '../audio/manager';
 import ui from '../components/ui.module.css';
 import { useSettings } from '../lib/settings';
 import styles from './SettingsScreen.module.css';
+import { SpeechSection } from './SpeechSection';
 
 interface SettingsScreenProps {
   /** Leave the settings (back to where the user came from). */
@@ -177,6 +178,7 @@ export function SettingsScreen({ onBack }: SettingsScreenProps) {
             </div>
           </div>
         </section>
+        <SpeechSection />
       </main>
     </div>
   );
