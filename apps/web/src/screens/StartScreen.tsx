@@ -1,6 +1,6 @@
 import type { X01Config } from '@willy-pally/engine';
 import type { Snapshot } from '@willy-pally/protocol';
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { HeaderTools } from '../components/HeaderTools';
 import { SimulatorPanel } from '../components/SimulatorPanel';
@@ -34,6 +34,12 @@ async function addPlayer(name: string): Promise<void> {
   if (!response.ok) throw new Error('Spieler konnte nicht angelegt werden');
 }
 
+interface Template {
+  id: string;
+  name: string;
+  config: X01Config;
+}
+
 function shuffled<T>(items: T[]): T[] {
   const copy = [...items];
   for (let i = copy.length - 1; i > 0; i--) {
@@ -54,6 +60,44 @@ export function StartScreen({ snapshot, onStarted }: StartScreenProps) {
   const [lineup, setLineup] = useState<string[]>(settings.lastLineup);
   const [newName, setNewName] = useState('');
   const [starting, setStarting] = useState(false);
+  const [templates, setTemplates] = useState<Template[]>([]);
+  const [templateName, setTemplateName] = useState('');
+
+  const loadTemplates = useCallback(() => {
+    fetch('/api/templates')
+      .then((response) => (response.ok ? (response.json() as Promise<Template[]>) : []))
+      .then(setTemplates)
+      .catch(() => setTemplates([]));
+  }, []);
+  useEffect(loadTemplates, [loadTemplates]);
+
+  async function saveTemplate(event: FormEvent) {
+    event.preventDefault();
+    const name = templateName.trim();
+    if (!name) return;
+    const response = await fetch('/api/templates', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ name, config: { ...config, seed: 0 } }),
+    }).catch(() => null);
+    if (!response?.ok) {
+      pushToast('error', 'Die Vorlage konnte nicht gespeichert werden');
+      return;
+    }
+    setTemplateName('');
+    pushToast('info', `Vorlage „${name}“ gespeichert`);
+    loadTemplates();
+  }
+
+  async function removeTemplate(template: Template) {
+    await fetch(`/api/templates/${template.id}`, { method: 'DELETE' }).catch(() => null);
+    loadTemplates();
+  }
+
+  function applyTemplate(template: Template) {
+    setConfig(template.config);
+    setCustomScore(!START_SCORES.some((score) => score === template.config.startScore));
+  }
 
   const players = useMemo(
     () => snapshot?.players.filter((p) => p.archivedAt === null) ?? [],
@@ -229,6 +273,33 @@ export function StartScreen({ snapshot, onStarted }: StartScreenProps) {
           </h2>
 
           <div className={styles.field}>
+            <span className={styles.label}>Vorlagen</span>
+            {templates.length > 0 && (
+              <ul className={styles.templates} data-testid="templates">
+                {templates.map((template) => (
+                  <li key={template.id}>
+                    <button
+                      type="button"
+                      className={styles.chip}
+                      onClick={() => applyTemplate(template)}
+                    >
+                      {template.name}
+                    </button>
+                    <button
+                      type="button"
+                      className={`${ui.button} ${ui.quiet}`}
+                      onClick={() => removeTemplate(template)}
+                      aria-label={`Vorlage ${template.name} löschen`}
+                    >
+                      ×
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          <div className={styles.field}>
             <span className={styles.label}>Startpunktzahl</span>
             <div className={ui.segmented} role="group" aria-label="Startpunktzahl">
               {START_SCORES.map((score) => (
@@ -372,6 +443,20 @@ export function StartScreen({ snapshot, onStarted }: StartScreenProps) {
               />
             )}
           </label>
+
+          <form className={styles.add} onSubmit={saveTemplate}>
+            <input
+              className={ui.input}
+              value={templateName}
+              onChange={(event) => setTemplateName(event.target.value)}
+              placeholder="Diese Einstellungen als Vorlage"
+              aria-label="Name der Vorlage"
+              maxLength={60}
+            />
+            <button type="submit" className={ui.button} disabled={!templateName.trim()}>
+              Vorlage speichern
+            </button>
+          </form>
 
           <div className={styles.startRow}>
             <button

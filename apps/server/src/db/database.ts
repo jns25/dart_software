@@ -23,6 +23,10 @@ export interface OpenOptions {
 
 export interface Storage {
   db: Database;
+  /** File name without extension, e.g. `willy`. */
+  name: string;
+  /** Folder of the backups; null for an in-memory database. */
+  backupDir: string | null;
   /** The database is newer than this app: it was opened read-only and nothing is changed. */
   readOnly: boolean;
   /** Message for the user when `readOnly`. */
@@ -64,6 +68,8 @@ export function openStorage(options: OpenOptions): Storage {
       const db = new BetterSqlite3(file, { readonly: true });
       return {
         db,
+        name: options.name,
+        backupDir: join(options.dir, 'backups'),
         readOnly: true,
         notice: `Die Datenbank stammt aus einer neueren Version von Willy Pally (Stand ${version}, diese Version kennt ${latest}). Zum Schutz der Daten wird nur gelesen. Bitte Willy Pally aktualisieren.`,
         report: {
@@ -108,6 +114,8 @@ export function openStorage(options: OpenOptions): Storage {
     const daily = inMemory || !existed ? null : dailyBackup(db, backupDir, options.name, now());
     return {
       db,
+      name: options.name,
+      backupDir: inMemory ? null : backupDir,
       readOnly: false,
       notice: null,
       report: {

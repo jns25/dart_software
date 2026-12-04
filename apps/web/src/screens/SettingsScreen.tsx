@@ -4,6 +4,7 @@ import { audio, STANDARD_PACK_ID } from '../audio/manager';
 import ui from '../components/ui.module.css';
 import { useSettings } from '../lib/settings';
 import styles from './SettingsScreen.module.css';
+import { DataSection } from './DataSection';
 import { SpeechSection } from './SpeechSection';
 
 interface SettingsScreenProps {
@@ -179,6 +180,8 @@ export function SettingsScreen({ onBack }: SettingsScreenProps) {
           </div>
         </section>
         <SpeechSection />
+
+        <DataSection />
       </main>
     </div>
   );

@@ -3,6 +3,11 @@ import type { Page } from '@playwright/test';
 import type * as Synth from '../src/audio/synth';
 import { openStartScreen, startMatch, takeout, throwDart, turn } from './helpers';
 
+// Einstellungen liegen jetzt auch auf dem Server: jeder Test beginnt mit den Standardwerten.
+test.beforeEach(async ({ request }) => {
+  await request.delete('/api/settings');
+});
+
 test('501 Double Out mit 3 Spielern: ein Leg bis zum Checkout', async ({ page }) => {
   // Der Ton läuft bei jedem Wurf mit; er darf nie einen Fehler auslösen.
   const errors: string[] = [];
@@ -225,4 +230,70 @@ test('Sprecher-Einstellungen: Stimme, Probe und eigener Wortlaut', async ({ page
   await page.getByLabel('Ansagen sprechen').uncheck();
   await page.reload();
   await expect(page.getByLabel('Ansagen sprechen')).not.toBeChecked();
+});
+
+test('Einstellungen liegen auf dem Server und gelten auch in einem frischen Browser', async ({
+  page,
+  request,
+  browser,
+}) => {
+  await openStartScreen(page);
+  await page.getByRole('link', { name: 'Einstellungen' }).click();
+  await page.getByRole('button', { name: 'Hell' }).click();
+  await expect
+    .poll(async () => (await (await request.get('/api/settings')).json()).theme)
+    .toBe('light');
+
+  const fresh = await browser.newContext();
+  const other = await fresh.newPage();
+  await other.goto('/');
+  await expect(other.locator('html')).toHaveAttribute('data-theme', 'light');
+  await fresh.close();
+});
+
+test('Spielvorlagen: speichern, anwenden, löschen', async ({ page }) => {
+  await openStartScreen(page);
+  await page.getByRole('button', { name: '301', exact: true }).click();
+  await page.getByLabel('Name der Vorlage').fill('Feierabend');
+  await page.getByRole('button', { name: 'Vorlage speichern' }).click();
+  await expect(page.getByTestId('templates')).toContainText('Feierabend');
+
+  await page.getByRole('button', { name: '701', exact: true }).click();
+  await expect(page.getByRole('button', { name: '701', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await page.reload();
+  await page.getByRole('button', { name: 'Feierabend', exact: true }).click();
+  await expect(page.getByRole('button', { name: '301', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+
+  await page.getByRole('button', { name: 'Vorlage Feierabend löschen' }).click();
+  await expect(page.getByTestId('templates')).toHaveCount(0);
+});
+
+test('Daten: Sicherung anlegen, Export und Import ohne Doppelte', async ({ page, request }) => {
+  await openStartScreen(page);
+  await page.getByRole('link', { name: 'Einstellungen' }).click();
+  await page.getByRole('button', { name: 'Jetzt sichern' }).click();
+  await expect(page.getByTestId('backups')).toContainText('Von Hand');
+
+  const exported = await request.get('/api/export');
+  expect(exported.ok()).toBe(true);
+  await page.getByTestId('import-file').setInputFiles({
+    name: 'export.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(await exported.body()),
+  });
+  await expect(page.getByTestId('import-report')).toContainText('0 Spieler');
+  await expect(page.getByTestId('import-report')).toContainText('Übersprungen');
+
+  await page.getByTestId('import-file').setInputFiles({
+    name: 'kaputt.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from('{"hallo":1}'),
+  });
+  await expect(page.getByText('keine gültige Willy-Pally-Exportdatei')).toBeVisible();
 });

@@ -1,9 +1,21 @@
-import { existsSync, readdirSync } from 'node:fs';
+import { createReadStream, existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import fastifyStatic from '@fastify/static';
 import Fastify from 'fastify';
 import type { FastifyInstance } from 'fastify';
 import { ConnectionMonitor } from './connection';
+import { backupBeforeImport, describeBackups, manualBackup } from './db/backup';
+import { exportAll, importAll, ImportError } from './db/export';
+import { projectDarts } from './db/projection';
+import { SourceLog } from './db/source-log';
+import { SqliteSettingsRepository, SqliteTemplateRepository } from './db/sqlite-user-data';
+import {
+  checkSetting,
+  MemorySettingsRepository,
+  MemoryTemplateRepository,
+  templateInputSchema,
+} from './user-data';
+import type { SettingsRepository, TemplateRepository } from './user-data';
 import type { ServerConfig } from './config';
 import { SqliteEventStore } from './db/sqlite-event-store';
 import { SqlitePlayerRepository } from './db/sqlite-players';
@@ -39,6 +51,10 @@ export interface App {
   fastify: FastifyInstance;
   service: GameService;
   players: PlayerRegistry;
+  settings: SettingsRepository;
+  templates: TemplateRepository;
+  /** Raw throw-source messages (only with a database). */
+  sourceLog: SourceLog | undefined;
   simulator: SimulatorSource | undefined;
   /** Starts the sources and begins listening; resolves with the port actually used. */
   listen(): Promise<number>;
@@ -76,6 +92,14 @@ export async function buildApp(options: AppOptions): Promise<App> {
     for (const name of DEMO_PLAYERS) players.create({ name });
   }
 
+  const settings: SettingsRepository = storage
+    ? new SqliteSettingsRepository(storage.db)
+    : new MemorySettingsRepository();
+  const templates: TemplateRepository = storage
+    ? new SqliteTemplateRepository(storage.db)
+    : new MemoryTemplateRepository();
+  const sourceLog = storage && !storage.readOnly ? new SourceLog(storage.db) : undefined;
+  sourceLog?.prune();
   const monitor = new ConnectionMonitor(sources);
   const service = new GameService({
     store,
@@ -85,6 +109,10 @@ export async function buildApp(options: AppOptions): Promise<App> {
     sources,
     monitor,
     simulator,
+    onState:
+      storage && !storage.readOnly
+        ? (matchId, state) => projectDarts(storage.db, matchId, state)
+        : undefined,
   });
 
   service.resume();
@@ -92,7 +120,8 @@ export async function buildApp(options: AppOptions): Promise<App> {
   // A database from a newer version stays untouched: player changes are refused as well.
   if (storage?.readOnly) {
     fastify.addHook('preHandler', async (request, reply) => {
-      if (request.method !== 'GET' && request.url.startsWith('/api/players')) {
+      const guarded = ['/api/players', '/api/settings', '/api/templates', '/api/import'];
+      if (request.method !== 'GET' && guarded.some((prefix) => request.url.startsWith(prefix))) {
         return reply.code(409).send({ error: storage.notice });
       }
     });
@@ -155,6 +184,88 @@ export async function buildApp(options: AppOptions): Promise<App> {
     );
   }
 
+  // -- settings, templates -------------------------------------------------------------------
+  fastify.get('/api/settings', async () => settings.all());
+  fastify.put('/api/settings', async (request, reply) => {
+    const body = request.body;
+    if (typeof body !== 'object' || body === null || Array.isArray(body)) {
+      return reply.code(400).send({ error: 'Erwartet ein Objekt mit Einstellungen' });
+    }
+    for (const [key, value] of Object.entries(body)) {
+      const problem = checkSetting(key, value);
+      if (problem) return reply.code(400).send({ error: problem });
+    }
+    settings.setMany(body as Record<string, unknown>);
+    return settings.all();
+  });
+  fastify.delete('/api/settings', async () => {
+    settings.clear();
+    return settings.all();
+  });
+
+  fastify.get('/api/templates', async () => templates.all());
+  fastify.post('/api/templates', async (request, reply) => {
+    const body = templateInputSchema.safeParse(request.body);
+    if (!body.success) return reply.code(400).send({ error: 'Ungültige Vorlage' });
+    return reply.code(201).send(templates.save(body.data.name, body.data.config));
+  });
+  fastify.delete<{ Params: { id: string } }>('/api/templates/:id', async (request, reply) => {
+    if (!templates.remove(request.params.id)) {
+      return reply.code(404).send({ error: 'Vorlage nicht gefunden' });
+    }
+    return reply.code(204).send();
+  });
+
+  // -- export, import, backups ---------------------------------------------------------------
+  const now = () => new Date();
+  const version = options.appVersion ?? 'dev';
+  fastify.get('/api/export', async (_request, reply) => {
+    if (!storage) return reply.code(501).send({ error: 'Kein Datenspeicher aktiv' });
+    const data = exportAll(storage.db, version, now());
+    return reply
+      .header('content-type', 'application/json; charset=utf-8')
+      .header(
+        'content-disposition',
+        `attachment; filename="willy-pally-export-${data.exportedAt.slice(0, 10)}.json"`,
+      )
+      .send(JSON.stringify(data));
+  });
+  fastify.post('/api/import', { bodyLimit: 256 * 1024 * 1024 }, async (request, reply) => {
+    if (!storage) return reply.code(501).send({ error: 'Kein Datenspeicher aktiv' });
+    try {
+      // A copy first: an import only adds, but the way back should always exist.
+      const backup = storage.backupDir
+        ? backupBeforeImport(storage.db, storage.backupDir, storage.name, now())
+        : null;
+      const report = importAll(storage.db, request.body);
+      service.touch();
+      return { ...report, backup };
+    } catch (error) {
+      if (error instanceof ImportError) return reply.code(400).send({ error: error.message });
+      throw error;
+    }
+  });
+  fastify.get('/api/backups', async () =>
+    storage?.backupDir ? describeBackups(storage.backupDir, storage.name) : [],
+  );
+  fastify.post('/api/backups', async (_request, reply) => {
+    if (!storage?.backupDir) return reply.code(501).send({ error: 'Kein Datenspeicher aktiv' });
+    manualBackup(storage.db, storage.backupDir, storage.name, now());
+    return reply.code(201).send(describeBackups(storage.backupDir, storage.name));
+  });
+  fastify.get<{ Params: { name: string } }>('/api/backups/:name', async (request, reply) => {
+    const dir = storage?.backupDir;
+    // Only names from the listing: no path can sneak in.
+    const known = dir
+      ? describeBackups(dir, storage.name).find((b) => b.name === request.params.name)
+      : null;
+    if (!dir || !known) return reply.code(404).send({ error: 'Sicherung nicht gefunden' });
+    return reply
+      .header('content-type', 'application/octet-stream')
+      .header('content-disposition', `attachment; filename="${known.name}"`)
+      .send(createReadStream(join(dir, known.name)));
+  });
+
   const hub = attachWebSocket(
     fastify.server,
     service,
@@ -166,6 +277,9 @@ export async function buildApp(options: AppOptions): Promise<App> {
     fastify,
     service,
     players,
+    settings,
+    templates,
+    sourceLog,
     simulator,
     async listen() {
       for (const source of sources) await source.start();

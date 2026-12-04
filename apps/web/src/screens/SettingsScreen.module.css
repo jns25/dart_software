@@ -113,3 +113,38 @@
   border-radius: var(--radius-s);
   font-size: 0.95rem;
 }
+
+.result {
+  margin: 0;
+  padding: var(--space-3);
+  background: var(--surface-2);
+  border-left: 3px solid var(--success);
+  border-radius: var(--radius-s);
+  font-size: 0.9rem;
+}
+
+.backups {
+  display: grid;
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: var(--line);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  overflow: hidden;
+}
+.backups li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface-1, var(--surface-2));
+  font-size: 0.9rem;
+}
+.backups a {
+  color: var(--text);
+}
+.backups span {
+  color: var(--text-muted);
+}

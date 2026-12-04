@@ -84,27 +84,78 @@ interface SettingsStore extends Settings {
   update(patch: Partial<Settings>): void;
 }
 
+const KEYS = Object.keys(DEFAULT_SETTINGS) as (keyof Settings)[];
+
+function valuesOf(state: Settings): Settings {
+  return Object.fromEntries(KEYS.map((key) => [key, state[key]])) as unknown as Settings;
+}
+
+function saveLocal(values: Settings): void {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(values));
+  } catch {
+    /* storage full or blocked: settings just won't persist */
+  }
+}
+
+// Changes go to the server a moment later and together, so a volume slider sends one request.
+let pending: Partial<Settings> = {};
+let timer: ReturnType<typeof setTimeout> | undefined;
+
+function pushToServer(patch: Partial<Settings>): void {
+  pending = { ...pending, ...patch };
+  clearTimeout(timer);
+  timer = setTimeout(() => {
+    const body = pending;
+    pending = {};
+    void sendToServer(body);
+  }, 400);
+}
+
+async function sendToServer(body: Partial<Settings>): Promise<void> {
+  try {
+    await fetch('/api/settings', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+  } catch {
+    /* offline or read-only: the browser copy still holds the value */
+  }
+}
+
 export const useSettings = create<SettingsStore>((set, get) => ({
   ...load(),
   update(patch) {
     set(patch);
-    const state = get();
-    const values: Settings = {
-      markColor: state.markColor,
-      theme: state.theme,
-      scale: state.scale,
-      lastConfig: state.lastConfig,
-      lastLineup: state.lastLineup,
-      simulatorOpen: state.simulatorOpen,
-      soundMuted: state.soundMuted,
-      effectsVolume: state.effectsVolume,
-      soundPack: state.soundPack,
-      speech: state.speech,
-    };
-    try {
-      localStorage.setItem(KEY, JSON.stringify(values));
-    } catch {
-      /* storage full or blocked: settings just won't persist */
-    }
+    saveLocal(valuesOf(get()));
+    pushToServer(patch);
   },
 }));
+
+/**
+ * Takes over what the server has stored (it is the shared copy for all devices) and hands it
+ * what only this browser knows, e.g. after an update from the browser-only version.
+ */
+export async function syncSettingsFromServer(): Promise<void> {
+  let remote: Record<string, unknown>;
+  try {
+    const response = await fetch('/api/settings');
+    if (!response.ok) return;
+    remote = (await response.json()) as Record<string, unknown>;
+  } catch {
+    return;
+  }
+  const local = valuesOf(useSettings.getState());
+  const merged = mergeSettings({ ...local, ...remote });
+  useSettings.setState(merged);
+  saveLocal(merged);
+  // Anything set here but missing there is sent once; plain defaults need no entry.
+  const missing = Object.fromEntries(
+    KEYS.filter(
+      (key) =>
+        !(key in remote) && JSON.stringify(merged[key]) !== JSON.stringify(DEFAULT_SETTINGS[key]),
+    ).map((key) => [key, merged[key]]),
+  );
+  if (Object.keys(missing).length > 0) await sendToServer(missing as Partial<Settings>);
+}

@@ -104,5 +104,26 @@ Die Datenbank liegt **außerhalb des Repos** im Datenordner (`WP_DATA_DIR`). Mit
   übersprungen, es verhindert den Start nicht.
 - `better-sqlite3` lädt bei `pnpm install` ein vorgebautes Binary (Build-Skripte sind in `pnpm-workspace.yaml` erlaubt).
 
-Noch nicht in der Datenbank: Einstellungen (liegen weiter im Browser), Export/Import, Sicherungen über die Oberfläche,
-Dart-Tabelle für Statistiken, `source_log`, Spielvorlagen.
+### Weitere Tabellen (Migration 0002)
+
+- **`settings`:** jeder Schlüssel einzeln. Bekannte Schlüssel (Farbe, Theme, Lautstärke, letzte Spielart …) werden beim
+  Schreiben mit zod geprüft, unbekannte bleiben unverändert erhalten. Ein Schreibzugriff mit einem ungültigen Wert ändert gar nichts.
+  Der Browser gleicht sich beim Start mit dem Server ab (Server gewinnt; was nur der Browser kennt, wird einmal hochgeladen).
+- **`game_templates`:** gespeicherte Spielarten, gleicher Name ersetzt die Vorlage.
+- **`darts`:** Projektion für Statistiken, wird nach jedem Ereignis für das betroffene Spiel neu geschrieben (Korrektur und Undo
+  inklusive). Neu aufbauen aus dem Ereignislog: Server beenden, dann `pnpm --filter @willy-pally/server db:rebuild-projections`.
+- **`source_log`:** rohe Nachrichten der Wurfquelle (`SourceLog.record`), Aufräumen nach 14 Tagen beim Start. Der Simulator schreibt
+  nichts hinein; die `DartsCallerSource` wird es nutzen.
+
+### REST für Daten
+
+| Aufruf | Wirkung |
+|---|---|
+| `GET /api/settings`, `PUT /api/settings` (Objekt mit Schlüsseln), `DELETE /api/settings` | Einstellungen lesen, setzen, auf Standard zurück |
+| `GET /api/templates`, `POST /api/templates` (`name`, `config`), `DELETE /api/templates/:id` | Spielvorlagen |
+| `GET /api/export` | Alles als JSON (`format: willy-pally-export`, `version: 1`): Spieler, Einstellungen, Vorlagen, Spiele mit Ereignissen |
+| `POST /api/import` | Fügt hinzu, was fehlt; vorhandene Einträge bleiben unverändert; ein laufendes Spiel kommt als abgebrochen. Vorher Sicherung `…-vor-import-…`. Eine ungültige Datei ändert nichts |
+| `GET /api/backups`, `POST /api/backups`, `GET /api/backups/:name` | Sicherungen auflisten, von Hand anlegen, herunterladen |
+
+Zurückspielen einer Sicherung: Server beenden, die Datei statt `willy.db` in den Datenordner legen (die alten `-wal`/`-shm`-Dateien entfernen).
+In einer schreibgeschützten Datenbank sind Änderungen an Spielern, Einstellungen, Vorlagen und Import gesperrt (HTTP 409).

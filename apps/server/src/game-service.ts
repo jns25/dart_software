@@ -33,6 +33,8 @@ export interface GameServiceDeps {
   readOnlyNotice?: string | null;
   /** Receives problems that must not stop the server, e.g. an unreadable stored match. */
   log?: (message: string) => void;
+  /** Called with the new state after every event, e.g. to keep the statistics projection current. */
+  onState?: (matchId: string, state: MatchState) => void;
 }
 
 interface CurrentMatch {
@@ -288,6 +290,14 @@ export class GameService extends EventEmitter<{ change: [] }> {
         undoTarget: undoTarget(events),
       },
     };
+    try {
+      this.deps.onState?.(id, state);
+    } catch (error) {
+      // The projection can be rebuilt from the events, so it must never stop the game.
+      this.deps.log?.(
+        `Statistik konnte nicht aktualisiert werden: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
     this.touch();
   }
 

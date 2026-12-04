@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { syncSettingsFromServer } from './lib/settings';
 import './styles/global.css';
 
 createRoot(document.getElementById('root') as HTMLElement).render(
@@ -8,3 +9,5 @@ createRoot(document.getElementById('root') as HTMLElement).render(
     <App />
   </StrictMode>,
 );
+
+void syncSettingsFromServer();
