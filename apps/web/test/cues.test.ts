@@ -56,7 +56,9 @@ describe('nextCues', () => {
       const tracker = step(log, null).tracker;
       log.darts(...darts);
       const { names } = step(log, tracker);
-      expect(names.filter((n) => !n.startsWith('hit'))).toEqual([sound]);
+      const extra = names.filter((n) => !n.startsWith('hit'));
+      // Three triple 20s add the crowd roar on top of the 180 sound.
+      expect(extra).toEqual(sound === 'oneEighty' ? ['oneEighty', 'oneEightyCheer'] : [sound]);
     }
   });
 

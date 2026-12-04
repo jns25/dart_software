@@ -25,6 +25,8 @@ test('501 Double Out mit 3 Spielern: ein Leg bis zum Checkout', async ({ page })
   await throwDart(page, 'T20');
   await expect(page.getByTestId('active-remaining')).toHaveText('321');
   await expect(page.getByTestId('turn-status')).toHaveText('Darts ziehen');
+  // Drei Triple 20: Konfetti läuft über dem Spiel, das Spiel selbst geht normal weiter.
+  await expect(page.locator('canvas[aria-hidden="true"]')).toHaveCount(1);
   await takeout(page);
   await expect(page.getByTestId('active-name')).toHaveText('Lisa');
   await turn(page, ['Miss', 'Miss', 'Miss']);
@@ -149,7 +151,7 @@ test('Alle eingebauten Sounds sind hörbar, ohne zu übersteuern', async ({ page
     expect(peak, `${name} übersteuert`).toBeLessThan(0.95);
     expect(lastSound, `${name} dauert zu lange`).toBeLessThan(3.5);
   }
-  expect(Object.keys(report)).toHaveLength(14);
+  expect(Object.keys(report)).toHaveLength(15);
 });
 
 /** Replaces the system voice by a recorder, so the test sees what would be said. */

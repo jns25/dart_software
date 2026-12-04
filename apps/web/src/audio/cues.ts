@@ -93,6 +93,8 @@ export function nextCues(
         cues.push({ event: 'bust', delayMs: afterDarts });
       } else if (turn.scored >= 180) {
         cues.push({ event: 'oneEighty', delayMs: afterDarts + SCORE_DELAY_MS });
+        // Three triple 20s earn an extra roar of the crowd (and confetti, see SoundPlayer).
+        cues.push({ event: 'oneEightyCheer', delayMs: afterDarts + SCORE_DELAY_MS + 120 });
       } else if (turn.scored >= 140) {
         cues.push({ event: 'ton40', delayMs: afterDarts + SCORE_DELAY_MS });
       } else if (turn.scored >= 100) {

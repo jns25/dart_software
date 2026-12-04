@@ -78,7 +78,7 @@ und Länge.
 
 Mehrere Dateien pro Ereignis: es wird zufällig eine gewählt. Ereignisse, die das Pack nicht nennt, spielen mit
 dem Standard-Klang. Die Namen: `hitSingle`, `hitDouble`, `hitTriple`, `hitOuterBull`, `hitBull`, `miss`, `bust`,
-`ton`, `ton40`, `oneEighty`, `checkout`, `legWon`, `matchWon`, `nextPlayer`. Ausgewählt wird das Pack unter
+`ton`, `ton40`, `oneEighty`, `oneEightyCheer` (Jubel bei drei Triple 20, dazu Konfetti), `checkout`, `legWon`, `matchWon`, `nextPlayer`. Ausgewählt wird das Pack unter
 Einstellungen → Ton; dort lassen sich auch alle Klänge anhören.
 
 ## Sprecher

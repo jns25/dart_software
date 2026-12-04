@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { Confetti } from '../components/Confetti';
 import { useSettings } from '../lib/settings';
 import { useApp } from '../lib/socket';
 import { nextAnnouncements } from './announce';
@@ -8,7 +9,7 @@ import { audio, STANDARD_PACK, STANDARD_PACK_ID } from './manager';
 import { announcer } from './speech';
 
 /**
- * Renders nothing: turns match updates into sounds and keeps the audio manager in step with the
+ * Renders nothing but the confetti for a 180: turns match updates into sounds and keeps the audio manager in step with the
  * settings. Mounted once at the top of the app.
  */
 export function SoundPlayer() {
@@ -20,6 +21,9 @@ export function SoundPlayer() {
   const speech = useSettings((s) => s.speech);
   const players = useApp((s) => s.snapshot?.players);
   const tracker = useRef<CueTracker | null>(null);
+  // Counts the 180s of this session; each one shows its own confetti for a few seconds.
+  const [maximums, setMaximums] = useState(0);
+  const [showConfetti, setShowConfetti] = useState(false);
 
   useEffect(() => {
     const unlock = () => audio.unlock();
@@ -75,6 +79,10 @@ export function SoundPlayer() {
     const { cues, tracker: next } = nextCues(previous, match);
     tracker.current = next;
     for (const cue of cues) audio.play(cue.event, cue.delayMs);
+    if (cues.some((cue) => cue.event === 'oneEightyCheer')) {
+      setMaximums((n) => n + 1);
+      setShowConfetti(true);
+    }
 
     const current = speechRef.current;
     if (!current.muted) {
@@ -88,5 +96,11 @@ export function SoundPlayer() {
     if (muted || !speech.enabled) announcer.cancel();
   }, [muted, speech.enabled]);
 
-  return null;
+  useEffect(() => {
+    if (!showConfetti) return;
+    const timer = setTimeout(() => setShowConfetti(false), 4600);
+    return () => clearTimeout(timer);
+  }, [showConfetti, maximums]);
+
+  return showConfetti ? <Confetti key={maximums} intensity="maximum" /> : null;
 }

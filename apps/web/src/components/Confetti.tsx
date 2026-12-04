@@ -1,8 +1,11 @@
 import { useEffect, useRef } from 'react';
 
 interface ConfettiProps {
-  /** `leg` is one short burst, `match` fires from both corners and keeps raining for a while. */
-  intensity: 'leg' | 'match';
+  /**
+   * `leg` is one short burst, `maximum` (a 180) a bigger one from both corners, `match` keeps
+   * raining for a while.
+   */
+  intensity: 'leg' | 'maximum' | 'match';
   /** Mixed in with the standard colours. */
   color?: string;
 }
@@ -80,21 +83,30 @@ export function Confetti({ intensity, color }: ConfettiProps) {
     };
 
     const match = intensity === 'match';
-    const duration = match ? 7000 : 2600;
-    burst(true, match ? 110 : 45);
-    burst(false, match ? 110 : 45);
-    const timers = match
+    const maximum = intensity === 'maximum';
+    const duration = match ? 7000 : maximum ? 4200 : 2600;
+    const count = match ? 110 : maximum ? 90 : 45;
+    burst(true, count);
+    burst(false, count);
+    const timers = maximum
       ? [
           setTimeout(() => {
-            burst(true, 70);
-            burst(false, 70);
-          }, 1300),
-          setTimeout(() => {
-            burst(true, 60);
-            burst(false, 60);
-          }, 3200),
+            burst(true, 45);
+            burst(false, 45);
+          }, 450),
         ]
-      : [];
+      : match
+        ? [
+            setTimeout(() => {
+              burst(true, 70);
+              burst(false, 70);
+            }, 1300),
+            setTimeout(() => {
+              burst(true, 60);
+              burst(false, 60);
+            }, 3200),
+          ]
+        : [];
 
     const start = performance.now();
     let last = start;

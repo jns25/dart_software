@@ -156,6 +156,36 @@ export const STANDARD_SYNTHS: Record<SoundEvent, SynthFn> = {
     noise(ctx, out, t, { at: 0.3, dur: 0.9, gain: 0.07, filter: 'highpass', freq: 5000 });
   },
 
+  // Extra effect for three triple 20s: a crowd roar swelling up, a rising horn and a bright sparkle.
+  oneEightyCheer: (ctx, out, t) => {
+    noise(ctx, out, t, {
+      dur: 1.9,
+      gain: 0.2,
+      filter: 'bandpass',
+      freq: 700,
+      freqEnd: 1700,
+      q: 0.7,
+    });
+    noise(ctx, out, t, { at: 0.35, dur: 1.4, gain: 0.1, filter: 'bandpass', freq: 2400, q: 0.5 });
+    tone(ctx, out, t, {
+      freq: 196,
+      freqEnd: 392,
+      type: 'sawtooth',
+      dur: 0.9,
+      gain: 0.07,
+      attack: 0.25,
+    });
+    tone(ctx, out, t, {
+      freq: 294,
+      freqEnd: 588,
+      type: 'sawtooth',
+      dur: 0.9,
+      gain: 0.05,
+      attack: 0.25,
+    });
+    arpeggio(ctx, out, t, [E6, C6 * 1.5, E6 * 1.5], 0.07, 0.9, 0.09);
+  },
+
   checkout: (ctx, out, t) => {
     arpeggio(ctx, out, t, [G5 / 2, C5, E5, G5], 0.09, 0.9, 0.24);
   },
