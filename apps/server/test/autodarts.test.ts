@@ -67,6 +67,42 @@ describe('parseAutodartsMessage', () => {
     ).toEqual([{ type: 'throw', id: 'turn0:x1', segment: { sector: 20, ring: 'T' } }]);
   });
 
+  it('liest Würfe aus den Board-Events, wie sie am echten Board ankommen', () => {
+    const real = (n: number, x: number, segment: object) => ({
+      channel: 'autodarts.boards',
+      topic: '9e04.events',
+      data: {
+        boardId: '9e04',
+        event: 'Throw detected',
+        throw: { coords: { x, y: 0.5 }, segment },
+        throwNumber: n,
+      },
+    });
+    const first = parseAutodartsMessage(
+      real(1, 0.07, { bed: 'SingleInner', multiplier: 1, name: 'S5', number: 5 }),
+    );
+    expect(first).toEqual([
+      { type: 'throw', id: expect.any(String), segment: { sector: 5, ring: 'S' } },
+    ]);
+    const miss = parseAutodartsMessage(
+      real(2, 0.02, { bed: 'Outside', multiplier: 0, name: 'M20', number: 20 }),
+    );
+    expect(miss).toMatchObject([{ type: 'throw', segment: { ring: 'MISS' } }]);
+    // The same throw number in the next round is a different dart.
+    const again = parseAutodartsMessage(
+      real(1, 0.17, { bed: 'SingleOuter', multiplier: 1, name: 'S1', number: 1 }),
+    );
+    expect((first[0] as { id: string }).id).not.toBe((again[0] as { id: string }).id);
+    // The state message only counts darts; it carries no throw of its own.
+    expect(
+      parseAutodartsMessage({
+        channel: 'autodarts.boards',
+        topic: '9e04.state',
+        data: { connected: true, event: 'Throw detected', numThrows: 1, status: 'Throw' },
+      }),
+    ).toEqual([]);
+  });
+
   it('erkennt Takeout und Spielstart/-ende', () => {
     const events = (event: string) =>
       parseAutodartsMessage({ channel: 'autodarts.boards', topic: 'b.events', data: { event } });

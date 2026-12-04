@@ -102,7 +102,18 @@ export function parseAutodartsMessage(raw: unknown): AutodartsMessage[] {
 
   if (topic.endsWith('.events')) {
     const takeout = takeoutOf(data.event);
-    return takeout ? [takeout] : [];
+    if (takeout) return [takeout];
+    // Seen at a real board: { event: "Throw detected", throwNumber, throw: { coords, segment } }.
+    const event = typeof data.event === 'string' ? data.event.toLowerCase() : '';
+    if (event.includes('throw') && isDict(data.throw)) {
+      const segment = segmentOf(data.throw);
+      if (!segment) return [];
+      const { x, y } = isDict(data.throw.coords) ? data.throw.coords : { x: '', y: '' };
+      // No id comes with the message; the exact hit position tells one dart from the next.
+      const id = `event:${String(data.throwNumber ?? '')}:${String(x)}:${String(y)}`;
+      return [{ type: 'throw', id, segment }];
+    }
+    return [];
   }
 
   if (topic.endsWith('.state') && channel === 'autodarts.boards') {
