@@ -2,6 +2,23 @@
   "name": "@willy-pally/server",
   "version": "0.1.0",
   "private": true,
-  "description": "Fastify-Server (Phase 2)",
-  "type": "module"
+  "description": "Fastify-Server: Spielverwaltung, Wurfquellen, WebSocket",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/main.ts",
+    "start": "tsx src/main.ts",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@willy-pally/engine": "workspace:*",
+    "fastify": "^5.12.8",
+    "ws": "^8.23.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/ws": "^8.18.2",
+    "tsx": "^4.23.15"
+  }
 }

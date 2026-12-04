@@ -7,3 +7,5 @@ export * from './reduce';
 export * from './checkout';
 export * from './slots';
 export * from './number-words';
+export * from './geometry';
+export * from './prng';

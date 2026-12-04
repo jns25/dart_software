@@ -4,7 +4,7 @@
 |---|---|---|---|
 | 0 – Integration erkunden | offen | | braucht Jonas am Board |
 | 1 – Repo-Gerüst und Engine X01 | fertig | 04.12.2026 | 172 Tests, Branch-Coverage 98,8 %, Details in `docs/engine.md` |
-| 2 – Server-Kern | offen | | |
+| 2 – Server-Kern | teilweise | 04.12.2026 | Schlank: Fastify, WebSocket, Simulator, GameService, Spieler im Speicher. Offen: SQLite/Backups, darts-caller-Adapter, Einstellungen, Statistik-Projektion (`docs/server.md`) |
 | 3 – Web-Grundgerüst und Spielbildschirm | offen | | |
 | 4 – Korrekturen und Robustheit | offen | | |
 | 5 – Ton und Sprecher | offen | | |
@@ -12,6 +12,8 @@
 | 7 – Feinschliff und Start | offen | | |
 
 ## Offene Punkte / Entscheidungen
+- Entwicklung ohne Hardware: Simulator als Wurfquelle (Klick auf die Scheibe, Zufallswurf); darts-caller-Attrappe folgt mit den Fixtures aus Phase 0.
+- Der Simulator zählt als „grün“; der echte Adapter braucht zusätzlich Board-Manager-Ping und Zeitüberschreitung (PLAN §3.1).
 - Board-Reset setzt nur den Willy-Pally-Zustand zurück (Entscheidung Jonas, 04.12.2026); kein Board-Manager-Endpunkt nötig.
 - Gespeichert werden nur Eingangs-Ereignisse; Leg-/Set-/Match-Ereignisse werden von `reduce` abgeleitet (siehe `docs/engine.md`).
 - Checkout-Ranking: „Bull nur wenn nötig“ steht vor der Doppel-Präferenz (Abweichung von PLAN §3.5, begründet in `docs/engine.md`).

@@ -14,7 +14,9 @@
     "format": "prettier --write .",
     "typecheck": "pnpm -r --if-present typecheck",
     "build": "pnpm -r --if-present build",
-    "verify": "pnpm typecheck && pnpm lint && pnpm test:coverage && pnpm build"
+    "verify": "pnpm typecheck && pnpm lint && pnpm test:coverage && pnpm build",
+    "dev": "pnpm -r --parallel --if-present dev",
+    "start": "pnpm --filter @willy-pally/server start"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
