@@ -147,6 +147,12 @@ export class GameService extends EventEmitter<{ change: [] }> {
         return this.requireSimulator().throwAtPoint({ x: command.x, y: command.y });
       case 'simTakeout':
         return this.requireSimulator().takeout();
+      case 'simConnection': {
+        const simulator = this.requireSimulator();
+        // start()/stop() only flip a flag and emit, so there is nothing to wait for.
+        void (command.connected ? simulator.start() : simulator.stop());
+        return;
+      }
       case 'simRandom': {
         const simulator = this.requireSimulator();
         const match = this.requireMatch();

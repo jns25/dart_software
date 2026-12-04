@@ -1,0 +1,127 @@
+.board {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+.interactive {
+  cursor: crosshair;
+}
+
+.surround {
+  fill: var(--board-surround);
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.field {
+  stroke: var(--board-wire);
+  stroke-width: 0.6;
+  stroke-linejoin: round;
+}
+
+.black {
+  fill: var(--board-black);
+}
+.cream {
+  fill: var(--board-cream);
+}
+.red {
+  fill: var(--board-red);
+}
+.green {
+  fill: var(--board-green);
+}
+
+.number {
+  fill: var(--board-number);
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 19px;
+  pointer-events: none;
+}
+
+.hover {
+  fill: none;
+  stroke: var(--accent-strong);
+  stroke-width: 2.4;
+  pointer-events: none;
+}
+
+.hoverLabel {
+  fill: var(--text);
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 15px;
+  pointer-events: none;
+}
+
+.lit {
+  pointer-events: none;
+}
+
+.hit {
+  fill: var(--mark);
+  fill-opacity: 0.85;
+  stroke: var(--mark);
+  stroke-width: 1.5;
+  animation: pulse 280ms ease-out;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.missRing {
+  fill: none;
+  stroke: var(--mark);
+  stroke-width: 6;
+  stroke-opacity: 0.8;
+  animation: missFlash 300ms ease-out;
+}
+
+.marker {
+  pointer-events: none;
+}
+.marker circle {
+  fill: var(--bg);
+  stroke: var(--mark);
+  stroke-width: 2.2;
+}
+.marker text {
+  fill: var(--mark);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 13px;
+}
+.extra circle {
+  stroke: var(--danger);
+  stroke-dasharray: 3 2;
+}
+.extra text {
+  fill: var(--danger);
+}
+
+@keyframes pulse {
+  0% {
+    fill-opacity: 1;
+    transform: scale(1.12);
+  }
+  100% {
+    fill-opacity: 0.85;
+    transform: scale(1);
+  }
+}
+
+@keyframes missFlash {
+  0% {
+    stroke-opacity: 1;
+    stroke-width: 12;
+  }
+  100% {
+    stroke-opacity: 0.8;
+    stroke-width: 6;
+  }
+}

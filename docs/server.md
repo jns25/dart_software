@@ -18,6 +18,7 @@ pnpm start      # Server ohne Watch
 | `WP_PORT` | `4410` | Port |
 | `WP_SOURCE` | `simulator` | Wurfquelle. `darts-caller` ist noch nicht gebaut und bricht den Start ab |
 | `WP_SEED_PLAYERS` | `1` | Demo-Spieler anlegen, wenn die Liste leer ist (nur Simulator) |
+| `WP_WEB_DIR` | `apps/web/dist` | Ordner mit der gebauten Oberfläche; liegt er vor, liefert der Server sie unter `/` aus |
 
 Kontrolle: `http://127.0.0.1:4410/api/health` liefert `{"ok":true}`, `http://127.0.0.1:4410/api/state` den kompletten Stand.
 
@@ -63,6 +64,7 @@ Befehle vom Browser (JSON, optional mit `id`; der Server antwortet mit `{"type":
 | `simThrowAt` | `x`, `y` (mm vom Bull, y nach oben) | Simulator: Dart an Position |
 | `simRandom` | `sigma` (mm, Standard 22) | Simulator: zielt aufs Finish bzw. T20, mit Streuung |
 | `simTakeout` | – | Simulator: Board geleert |
+| `simConnection` | `connected` | Simulator: Verbindungsabbruch vortäuschen bzw. beenden (Ampel springt auf Rot, Start gesperrt) |
 
 `segment` ist `{ "sector": 20, "ring": "T" }`; Ringe `S D T SB DB MISS`, Sektor 25 für Bull, 0 für Miss.
 

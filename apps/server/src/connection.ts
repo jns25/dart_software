@@ -1,24 +1,8 @@
 import { EventEmitter } from 'node:events';
+import type { ConnectionComponent, ConnectionLevel, ConnectionView } from '@willy-pally/protocol';
 import type { ThrowSource } from './sources/types';
 
-export type ConnectionLevel = 'green' | 'yellow' | 'red';
-
-export interface ConnectionComponent {
-  id: string;
-  label: string;
-  connected: boolean;
-  detail: string;
-  lastMessageAt: string | null;
-}
-
-export interface ConnectionView {
-  level: ConnectionLevel;
-  components: ConnectionComponent[];
-  /** "Spiel starten" is only allowed on green (PLAN.md §3.1). */
-  canStart: boolean;
-  /** Why starting is blocked, for the tooltip. */
-  reason: string | null;
-}
+export type { ConnectionComponent, ConnectionLevel, ConnectionView };
 
 /**
  * Collapses the state of all throw sources into the traffic light of PLAN.md §3.1.

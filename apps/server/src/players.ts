@@ -1,5 +1,8 @@
 import { randomUUID } from 'node:crypto';
+import type { Player } from '@willy-pally/protocol';
 import { z } from 'zod';
+
+export type { Player };
 
 export const PLAYER_COLORS = [
   '#3b82f6',
@@ -15,17 +18,6 @@ export const PLAYER_COLORS = [
   '#a855f7',
   '#eab308',
 ] as const;
-
-export interface Player {
-  id: string;
-  name: string;
-  /** How the announcer pronounces the name. */
-  callName: string;
-  color: string;
-  createdAt: string;
-  /** Archived players disappear from the selection but keep their statistics. Never hard-deleted. */
-  archivedAt: string | null;
-}
 
 export const newPlayerSchema = z.object({
   name: z.string().trim().min(1).max(40),

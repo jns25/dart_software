@@ -1,0 +1,73 @@
+import { x01ConfigSchema } from '@willy-pally/engine';
+import type { X01Config } from '@willy-pally/engine';
+import { create } from 'zustand';
+
+const KEY = 'willy-pally.settings.v1';
+
+export interface Settings {
+  markColor: string;
+  theme: 'dark' | 'light';
+  /** Text size multiplier for viewing from a distance. */
+  scale: number;
+  lastConfig: X01Config;
+  /** Player ids of the last match in throwing order. */
+  lastLineup: string[];
+  simulatorOpen: boolean;
+}
+
+export const DEFAULT_SETTINGS: Settings = {
+  markColor: '#f6c744',
+  theme: 'dark',
+  scale: 1,
+  lastConfig: x01ConfigSchema.parse({}),
+  lastLineup: [],
+  simulatorOpen: true,
+};
+
+/** Merges stored values key by key: unknown keys stay out, missing ones get the default. */
+export function mergeSettings(raw: unknown): Settings {
+  const stored = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {};
+  const config = x01ConfigSchema.safeParse(stored.lastConfig);
+  return {
+    markColor:
+      typeof stored.markColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(stored.markColor)
+        ? stored.markColor
+        : DEFAULT_SETTINGS.markColor,
+    theme: stored.theme === 'light' ? 'light' : 'dark',
+    scale:
+      typeof stored.scale === 'number' && stored.scale >= 0.8 && stored.scale <= 2
+        ? stored.scale
+        : DEFAULT_SETTINGS.scale,
+    lastConfig: config.success ? config.data : DEFAULT_SETTINGS.lastConfig,
+    lastLineup: Array.isArray(stored.lastLineup)
+      ? stored.lastLineup.filter((id): id is string => typeof id === 'string')
+      : [],
+    simulatorOpen: typeof stored.simulatorOpen === 'boolean' ? stored.simulatorOpen : true,
+  };
+}
+
+function load(): Settings {
+  try {
+    return mergeSettings(JSON.parse(localStorage.getItem(KEY) ?? 'null'));
+  } catch {
+    return DEFAULT_SETTINGS;
+  }
+}
+
+interface SettingsStore extends Settings {
+  update(patch: Partial<Settings>): void;
+}
+
+export const useSettings = create<SettingsStore>((set, get) => ({
+  ...load(),
+  update(patch) {
+    set(patch);
+    const { markColor, theme, scale, lastConfig, lastLineup, simulatorOpen } = get();
+    const values: Settings = { markColor, theme, scale, lastConfig, lastLineup, simulatorOpen };
+    try {
+      localStorage.setItem(KEY, JSON.stringify(values));
+    } catch {
+      /* storage full or blocked: settings just won't persist */
+    }
+  },
+}));

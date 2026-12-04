@@ -1,0 +1,110 @@
+/* Buttons and small form parts shared by all screens. */
+.button {
+  min-height: 40px;
+  padding: 0 var(--space-4);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  font-weight: 500;
+  transition:
+    background var(--dur-fast),
+    border-color var(--dur-fast);
+}
+.button:hover:not(:disabled) {
+  background: var(--surface-3);
+}
+.button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-contrast);
+}
+.primary:hover:not(:disabled) {
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
+}
+
+.danger {
+  border-color: var(--danger);
+  color: var(--danger);
+  background: transparent;
+}
+.danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
+}
+
+.quiet {
+  background: transparent;
+  border-color: transparent;
+  color: var(--text-muted);
+}
+.quiet:hover:not(:disabled) {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.large {
+  min-height: 52px;
+  padding: 0 var(--space-5);
+  font-size: 1.1rem;
+}
+
+.field {
+  display: grid;
+  gap: var(--space-1);
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.input {
+  min-height: 40px;
+  padding: 0 var(--space-3);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  color: var(--text);
+}
+.input:focus-visible {
+  border-color: var(--accent-strong);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-5);
+}
+
+/* Segmented control: a row of mutually exclusive choices. */
+.segmented {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  overflow: hidden;
+}
+.segmented button {
+  min-height: 38px;
+  padding: 0 var(--space-3);
+  background: var(--surface-1);
+  border: 0;
+  border-right: 1px solid var(--line);
+}
+.segmented button:last-child {
+  border-right: 0;
+}
+.segmented button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--accent-contrast);
+}

@@ -1,0 +1,101 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+}
+
+.list {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  min-height: 0;
+  margin: 0;
+  padding: 0 var(--space-1) 0 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+/* Flat row with a bar in the player's own colour. */
+.row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas:
+    'name remaining'
+    'meta remaining';
+  align-items: center;
+  column-gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface-1);
+  border-left: 5px solid var(--player);
+  border-radius: 0 var(--radius-s) var(--radius-s) 0;
+  transition:
+    background var(--dur-mid),
+    transform var(--dur-mid);
+}
+
+.active {
+  background: var(--surface-3);
+  transform: translateX(4px);
+}
+
+.done {
+  opacity: 0.6;
+}
+
+.name {
+  grid-area: name;
+  overflow: hidden;
+  font-weight: 600;
+  font-size: 1.1rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.remaining {
+  grid-area: remaining;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 2.4rem;
+  line-height: 1;
+}
+
+.meta {
+  grid-area: meta;
+  display: flex;
+  gap: var(--space-3);
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.rank {
+  color: var(--success);
+}
+
+.legs {
+  white-space: nowrap;
+}
+
+/* From 9 players on: one slim line each. */
+.compact .row {
+  grid-template-columns: 1fr auto auto;
+  grid-template-areas: 'name meta remaining';
+  padding: var(--space-1) var(--space-3);
+}
+.compact .name {
+  font-size: 0.95rem;
+}
+.compact .remaining {
+  min-width: 3ch;
+  font-size: 1.5rem;
+  text-align: right;
+}
+
+.next {
+  margin: var(--space-3) 0 0;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+.next strong {
+  color: var(--text);
+}

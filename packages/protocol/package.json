@@ -1,0 +1,20 @@
+{
+  "name": "@willy-pally/protocol",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Geteilte Nachrichten- und Datentypen zwischen Server und Browser",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@willy-pally/engine": "workspace:*",
+    "zod": "^4.6.7"
+  }
+}

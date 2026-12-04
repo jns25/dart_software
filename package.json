@@ -16,7 +16,8 @@
     "build": "pnpm -r --if-present build",
     "verify": "pnpm typecheck && pnpm lint && pnpm test:coverage && pnpm build",
     "dev": "pnpm -r --parallel --if-present dev",
-    "start": "pnpm --filter @willy-pally/server start"
+    "start": "pnpm --filter @willy-pally/server start",
+    "test:e2e": "pnpm --filter @willy-pally/web test:e2e"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

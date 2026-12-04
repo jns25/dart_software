@@ -236,6 +236,16 @@ describe('GameService – Korrekturen und Undo', () => {
 });
 
 describe('GameService – Verbindung und Snapshot', () => {
+  it('der Simulator kann Verbindungsabbruch und Rückkehr nachstellen', async () => {
+    const h = await started();
+    h.run({ type: 'simConnection', connected: false });
+    expect(h.service.snapshot().connection.level).toBe('red');
+    h.run({ type: 'simThrow', segment: seg('S1') }); // ignored while disconnected
+    expect(state(h).turns[0]?.darts).toHaveLength(0);
+    h.run({ type: 'simConnection', connected: true });
+    expect(h.service.snapshot().connection.level).toBe('green');
+  });
+
   it('Snapshot enthält Spieler, Verbindung und eine steigende Version', async () => {
     const h = await started();
     const before = h.service.snapshot();

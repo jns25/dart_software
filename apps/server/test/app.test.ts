@@ -1,3 +1,6 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { WebSocket } from 'ws';
 import { buildApp } from '../src/app';
@@ -320,5 +323,41 @@ describe('Start', () => {
         logger: false,
       }),
     ).rejects.toThrow(/noch nicht implementiert/);
+  });
+});
+
+describe('gebaute Oberfläche', () => {
+  it('liefert den Web-Ordner unter / aus, die API bleibt erreichbar', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'wp-web-'));
+    writeFileSync(join(dir, 'index.html'), '<title>Willy Pally</title>');
+    const web = await buildApp({
+      config: { host: '127.0.0.1', port: 0, source: 'simulator', seedPlayers: false },
+      logger: false,
+      webDir: dir,
+    });
+    try {
+      const page = await web.fastify.inject({ method: 'GET', url: '/' });
+      expect(page.statusCode).toBe(200);
+      expect(page.body).toContain('Willy Pally');
+      const health = await web.fastify.inject({ method: 'GET', url: '/api/health' });
+      expect(health.json()).toEqual({ ok: true });
+    } finally {
+      await web.close();
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('läuft auch ohne gebaute Oberfläche', async () => {
+    const web = await buildApp({
+      config: { host: '127.0.0.1', port: 0, source: 'simulator', seedPlayers: false },
+      logger: false,
+      webDir: join(tmpdir(), 'wp-gibt-es-nicht'),
+    });
+    try {
+      const page = await web.fastify.inject({ method: 'GET', url: '/' });
+      expect(page.statusCode).toBe(404);
+    } finally {
+      await web.close();
+    }
   });
 });

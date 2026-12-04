@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs';
+import fastifyStatic from '@fastify/static';
 import Fastify from 'fastify';
 import type { FastifyInstance } from 'fastify';
 import { ConnectionMonitor } from './connection';
@@ -19,6 +21,8 @@ export interface AppOptions {
   simulatorSeed?: number;
   /** WebSocket ping interval in ms (tests use a short one). */
   heartbeatMs?: number;
+  /** Folder with the built web app; served at `/` when it exists. */
+  webDir?: string;
 }
 
 export interface App {
@@ -61,6 +65,10 @@ export async function buildApp(options: AppOptions): Promise<App> {
     monitor,
     simulator,
   });
+
+  if (options.webDir && existsSync(options.webDir)) {
+    await fastify.register(fastifyStatic, { root: options.webDir });
+  }
 
   fastify.get('/api/health', async () => ({ ok: true }));
   fastify.get('/api/state', async () => service.snapshot());

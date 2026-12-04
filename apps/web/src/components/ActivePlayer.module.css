@@ -1,0 +1,145 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.legline {
+  margin: 0;
+  font-size: 0.95rem;
+  color: var(--text-muted);
+}
+
+.name {
+  margin: var(--space-1) 0 0;
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: clamp(2rem, 4.2vw, 3.6rem);
+  line-height: 1.05;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The one big thing on the screen: readable from the oche. */
+.score {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(7rem, 20vmin, 15rem);
+  line-height: 0.95;
+  letter-spacing: -0.01em;
+  margin: var(--space-2) 0 var(--space-4);
+}
+
+.darts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.slot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: clamp(72px, 11vmin, 120px);
+  background: transparent;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-m);
+  transition: background var(--dur-fast);
+}
+.slot:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+.slot:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+
+.filled {
+  background: var(--surface-2);
+  border-style: solid;
+  border-color: var(--surface-3);
+}
+
+.bust {
+  border-color: var(--danger);
+}
+
+.slotNo {
+  position: absolute;
+  top: var(--space-2);
+  left: var(--space-3);
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.slotValue {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(2rem, 5vmin, 3.4rem);
+  line-height: 1;
+}
+
+.slotPoints {
+  position: absolute;
+  right: var(--space-3);
+  bottom: var(--space-2);
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+  min-height: 2.4rem;
+}
+
+.sum {
+  color: var(--text-muted);
+}
+.sum strong {
+  margin-left: var(--space-1);
+  font-family: var(--font-display);
+  font-size: 2rem;
+  color: var(--text);
+}
+
+.status {
+  padding: var(--space-1) var(--space-3);
+  border-radius: 999px;
+  font-weight: 600;
+  animation: pop var(--dur-mid) ease-out;
+}
+.bad {
+  background: color-mix(in srgb, var(--danger) 20%, transparent);
+  color: var(--danger);
+}
+.good {
+  background: color-mix(in srgb, var(--success) 20%, transparent);
+  color: var(--success);
+}
+.info {
+  background: var(--surface-3);
+  color: var(--text);
+}
+
+.extra {
+  margin: var(--space-2) 0 0;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}

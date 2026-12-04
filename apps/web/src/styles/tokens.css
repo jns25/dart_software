@@ -1,0 +1,58 @@
+/* Design tokens. Dark by default; the light theme only swaps these values. */
+:root {
+  --bg: #0a1017;
+  --surface-1: #111a24;
+  --surface-2: #182331;
+  --surface-3: #213044;
+  --line: #25364a;
+  --text: #e8eef5;
+  --text-muted: #8a9bb0;
+  --accent: #2f7df6;
+  --accent-strong: #5b9bff;
+  --accent-contrast: #ffffff;
+  --mark: #f6c744; /* hit marker, adjustable in the settings */
+  --danger: #ef5350;
+  --success: #34c47c;
+  --warning: #f0a93c;
+
+  --board-surround: #0d141c;
+  --board-black: #1a2029;
+  --board-cream: #e7dcc0;
+  --board-red: #c8383a;
+  --board-green: #2a8a5a;
+  --board-wire: #8d98a6;
+  --board-number: #cfd8e3;
+
+  --font-display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --font-text: 'Inter Variable', system-ui, sans-serif;
+
+  --radius-s: 6px;
+  --radius-m: 10px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  --dur-fast: 150ms;
+  --dur-mid: 260ms;
+
+  /* Distance-to-board scaling (TV mode): multiplies the base text size. */
+  --scale: 1;
+}
+
+:root[data-theme='light'] {
+  --bg: #eef2f7;
+  --surface-1: #ffffff;
+  --surface-2: #e4eaf2;
+  --surface-3: #d3dce8;
+  --line: #c3cfdd;
+  --text: #0f1b2a;
+  --text-muted: #4f6176;
+  --accent: #1f64d8;
+  --accent-strong: #1f64d8;
+  --board-surround: #dfe6ef;
+  --board-number: #26364a;
+  --board-wire: #7a8696;
+}

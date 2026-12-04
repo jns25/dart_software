@@ -1,8 +1,11 @@
+import { resolve } from 'node:path';
 import { buildApp } from './app';
 import { loadConfig } from './config';
 
 const config = loadConfig();
-const app = await buildApp({ config });
+// `pnpm build` puts the web app in apps/web/dist; the server delivers it so one port is enough.
+const webDir = process.env.WP_WEB_DIR ?? resolve(import.meta.dirname, '../../web/dist');
+const app = await buildApp({ config, webDir });
 const port = await app.listen();
 app.fastify.log.info(
   `Willy Pally läuft auf http://${config.host}:${port} (Quelle: ${config.source})`,

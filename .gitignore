@@ -12,3 +12,7 @@ coverage/
 *.db-wal
 *.db-shm
 data/
+
+# Playwright
+test-results/
+playwright-report/
