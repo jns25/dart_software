@@ -1,0 +1,7 @@
+{
+  "name": "@willy-pally/web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "React-Oberfläche (Phase 3)",
+  "type": "module"
+}

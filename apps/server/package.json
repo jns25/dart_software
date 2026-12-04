@@ -1,0 +1,7 @@
+{
+  "name": "@willy-pally/server",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Fastify-Server (Phase 2)",
+  "type": "module"
+}
