@@ -14,6 +14,8 @@ interface SimulatorPanelProps {
 }
 
 const AUTO_INTERVAL_MS = 900;
+/** How long the darts stay in the board before the simulator "pulls" them. */
+const AUTO_TAKEOUT_MS = 2500;
 
 /** Stand-in for the cameras during development: type a dart, throw at random, empty the board. */
 export function SimulatorPanel({ playing, awaitingTakeout }: SimulatorPanelProps) {
@@ -25,6 +27,7 @@ export function SimulatorPanel({ playing, awaitingTakeout }: SimulatorPanelProps
   const [text, setText] = useState('');
   const [sigma, setSigma] = useState(22);
   const [auto, setAuto] = useState(false);
+  const [autoTakeout, setAutoTakeout] = useState(true);
   const [invalid, setInvalid] = useState(false);
 
   // Auto-play: throws at the suggested target, empties the board after each turn.
@@ -35,6 +38,13 @@ export function SimulatorPanel({ playing, awaitingTakeout }: SimulatorPanelProps
     }, AUTO_INTERVAL_MS);
     return () => clearInterval(timer);
   }, [auto, playing, awaitingTakeout, sigma]);
+
+  // Like Autodarts: once the turn is over, pulling the darts empties the board and ends the turn.
+  useEffect(() => {
+    if (!autoTakeout || !awaitingTakeout) return;
+    const timer = setTimeout(() => fire({ type: 'simTakeout' }), AUTO_TAKEOUT_MS);
+    return () => clearTimeout(timer);
+  }, [autoTakeout, awaitingTakeout]);
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -112,6 +122,14 @@ export function SimulatorPanel({ playing, awaitingTakeout }: SimulatorPanelProps
               Board geleert
             </button>
           </div>
+          <label className={styles.check}>
+            <input
+              type="checkbox"
+              checked={autoTakeout}
+              onChange={(e) => setAutoTakeout(e.target.checked)}
+            />
+            Darts nach 2,5 s automatisch ziehen
+          </label>
           <label className={styles.check}>
             <input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} />
             Automatisch spielen

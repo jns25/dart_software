@@ -39,7 +39,7 @@ Dialog die Platzierung mit „Nochmal mit gleichen Einstellungen“.
 ## Simulator-Panel
 
 Nur sichtbar, wenn der Server mit `WP_SOURCE=simulator` läuft: Dart tippen (`T20`, `D16`, `25`, `Bull`,
-`Miss`), Zufallswurf, drei Darts mit Ziehen, „Board geleert“, automatisches Spielen, Verbindungsabbruch
+`Miss`), Zufallswurf, drei Darts mit Ziehen, „Board geleert“, Darts nach 2,5 s automatisch ziehen (standardmäßig an, wie bei Autodarts), automatisches Spielen, Verbindungsabbruch
 vortäuschen, Streuung. Ersetzt die Kameras bei der Entwicklung.
 
 ## Entscheidungen
