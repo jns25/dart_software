@@ -43,7 +43,12 @@ export function ActivePlayer({ state, turn, checkout, onSlot }: ActivePlayerProp
       <h1 className={styles.name} data-testid="active-name">
         {player?.name ?? '–'}
       </h1>
-      <div className={styles.score} data-testid="active-remaining" aria-live="polite">
+      <div
+        key={remaining}
+        className={styles.score}
+        data-testid="active-remaining"
+        aria-live="polite"
+      >
         {remaining}
       </div>
 

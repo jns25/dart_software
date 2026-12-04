@@ -126,7 +126,13 @@ export function GameScreen({ snapshot, match, onLeave }: GameScreenProps) {
         </aside>
 
         <main className={styles.stage}>
-          <div className={styles.info}>
+          <div
+            className={styles.info}
+            style={{
+              ['--player' as string]:
+                snapshot.players.find((p) => p.id === turn.playerId)?.color ?? 'var(--accent)',
+            }}
+          >
             <ActivePlayer
               state={state}
               turn={turn}
@@ -211,6 +217,13 @@ export function GameScreen({ snapshot, match, onLeave }: GameScreenProps) {
       {state.phase === 'finished' && (
         <MatchEndDialog
           state={state}
+          color={
+            snapshot.players.find(
+              (p) =>
+                p.id ===
+                (state.matchResult?.winnerId ?? state.matchWinnerId ?? state.activePlayerId),
+            )?.color ?? '#2f7df6'
+          }
           onRematch={rematch}
           onNewGame={onLeave}
           onUndo={() => fire({ type: 'undo' })}

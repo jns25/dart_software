@@ -6,6 +6,7 @@
   border: 1px solid var(--line);
   border-radius: var(--radius-s);
   font-weight: 500;
+  text-decoration: none;
   transition:
     background var(--dur-fast),
     border-color var(--dur-fast);
@@ -19,13 +20,16 @@
 }
 
 .primary {
-  background: var(--accent);
-  border-color: var(--accent);
+  background: var(--accent-grad);
+  border-color: transparent;
   color: var(--accent-contrast);
+  font-weight: 600;
+  box-shadow: 0 8px 22px -10px var(--accent);
 }
 .primary:hover:not(:disabled) {
-  background: var(--accent-strong);
-  border-color: var(--accent-strong);
+  background: var(--accent-grad);
+  filter: brightness(1.12);
+  box-shadow: 0 10px 28px -8px var(--accent);
 }
 
 .danger {

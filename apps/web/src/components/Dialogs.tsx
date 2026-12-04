@@ -1,5 +1,7 @@
 import type { MatchState } from '@willy-pally/engine';
+import { Confetti } from './Confetti';
 import { Modal } from './Modal';
+import { Victory } from './Victory';
 import styles from './Dialogs.module.css';
 import ui from './ui.module.css';
 
@@ -19,6 +21,7 @@ export function LegEndDialog({ state, onNext, onUndo }: LegEndProps) {
   const winnerId = result?.winnerId ?? state.legWinnerId ?? state.activePlayerId;
   return (
     <Modal title={`${nameOf(state, winnerId)} gewinnt das Leg`}>
+      <Confetti intensity="leg" />
       {result && state.config.continuePlaying && (
         <ol className={styles.ranking}>
           {result.ranking.map((entry) => (
@@ -53,56 +56,16 @@ export function LegEndDialog({ state, onNext, onUndo }: LegEndProps) {
 
 interface MatchEndProps {
   state: MatchState;
+  /** Colour of the winner, for the celebration. */
+  color: string;
   onRematch: () => void;
   onNewGame: () => void;
   onUndo: () => void;
 }
 
-/** Final ranking with the choice to play again. */
-export function MatchEndDialog({ state, onRematch, onNewGame, onUndo }: MatchEndProps) {
-  const ranking =
-    state.matchResult?.ranking ??
-    state.players.map((p, i) => ({
-      playerId: p.id,
-      rank: i + 1,
-      setsWon: state.setsWon[p.id] ?? 0,
-      legsWon: state.totalLegsWon[p.id] ?? 0,
-    }));
-  const winnerId = state.matchResult?.winnerId ?? state.matchWinnerId ?? state.activePlayerId;
-  const sets = state.config.setsToWin !== null;
-  return (
-    <Modal title={`${nameOf(state, winnerId)} gewinnt das Spiel`} wide>
-      <ol className={styles.ranking} data-testid="ranking">
-        {ranking.map((entry) => (
-          <li key={entry.playerId}>
-            <span>{entry.rank}.</span>
-            <span>{nameOf(state, entry.playerId)}</span>
-            <span className={styles.muted}>
-              {sets && `${entry.setsWon} Sätze · `}
-              {entry.legsWon} Legs
-            </span>
-          </li>
-        ))}
-      </ol>
-      <div className={ui.actions}>
-        <button type="button" className={ui.button} onClick={onUndo}>
-          Letzten Dart zurücknehmen
-        </button>
-        <button type="button" className={ui.button} onClick={onNewGame}>
-          Neues Spiel
-        </button>
-        <button
-          type="button"
-          className={`${ui.button} ${ui.primary}`}
-          onClick={onRematch}
-          data-autofocus
-          data-testid="rematch"
-        >
-          Nochmal mit gleichen Einstellungen
-        </button>
-      </div>
-    </Modal>
-  );
+/** Match won: the celebration screen with the final ranking and the choice to play again. */
+export function MatchEndDialog(props: MatchEndProps) {
+  return <Victory {...props} />;
 }
 
 interface ConfirmProps {

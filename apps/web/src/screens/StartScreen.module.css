@@ -17,7 +17,15 @@
   margin: 0;
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: 1.8rem;
+  font-size: 2.1rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transform: skewX(-8deg);
+  transform-origin: left center;
+  background: linear-gradient(100deg, var(--text) 40%, var(--accent-strong));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 .content {
@@ -41,7 +49,17 @@
   margin: 0;
   font-family: var(--font-display);
   font-weight: 600;
-  font-size: 2.2rem;
+  font-size: 2.4rem;
+}
+/* Board red and green as a short underline. */
+.heading::after {
+  content: '';
+  display: block;
+  width: 64px;
+  height: 5px;
+  margin-top: var(--space-2);
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--board-red) 50%, var(--board-green) 50%);
 }
 
 .sub {

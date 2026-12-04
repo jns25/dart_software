@@ -1,14 +1,21 @@
 /* Design tokens. Dark by default; the light theme only swaps these values. */
 :root {
-  --bg: #0a1017;
-  --surface-1: #111a24;
-  --surface-2: #182331;
-  --surface-3: #213044;
-  --line: #25364a;
+  --bg: #060a11;
+  --surface-1: #0e1621;
+  --surface-2: #15202f;
+  --surface-3: #1f2e44;
+  --line: #22344b;
   --text: #e8eef5;
   --text-muted: #8a9bb0;
   --accent: #2f7df6;
-  --accent-strong: #5b9bff;
+  --accent-strong: #62a0ff;
+  --accent-grad: linear-gradient(135deg, #3b86ff 0%, #5b5cf6 100%);
+  --gold: #ffc93c;
+  --gold-grad: linear-gradient(180deg, #fff1a8 0%, #ffc93c 55%, #f29a1a 100%);
+  --glow-bg-1: rgb(47 125 246 / 0.16);
+  --glow-bg-2: rgb(229 56 59 / 0.09);
+  --ring-line: rgb(255 255 255 / 0.028);
+  --shadow-panel: 0 24px 60px -20px rgb(0 0 0 / 0.7);
   --accent-contrast: #ffffff;
   --mark: #f6c744; /* hit marker, adjustable in the settings */
   --danger: #ef5350;
@@ -26,8 +33,8 @@
   --font-display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
   --font-text: 'Inter Variable', system-ui, sans-serif;
 
-  --radius-s: 6px;
-  --radius-m: 10px;
+  --radius-s: 8px;
+  --radius-m: 14px;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -52,6 +59,10 @@
   --text-muted: #4f6176;
   --accent: #1f64d8;
   --accent-strong: #1f64d8;
+  --glow-bg-1: rgb(31 100 216 / 0.1);
+  --glow-bg-2: rgb(229 56 59 / 0.06);
+  --ring-line: rgb(15 27 42 / 0.05);
+  --shadow-panel: 0 24px 50px -24px rgb(15 27 42 / 0.35);
   --board-surround: #dfe6ef;
   --board-number: #26364a;
   --board-wire: #7a8696;

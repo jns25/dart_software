@@ -26,3 +26,5 @@
 - Spiel-Lineup und letzte Einstellungen merkt sich die Oberfläche nur im Browser (`localStorage`).
 - SQLite ist da (siehe `docs/server.md`, „Speicherung“): Migrationen mit Prüfsummen, Sicherungen, Schreibschutz bei neuerer Datenbank, Spiel läuft nach Neustart weiter. Phase 2 ist damit fertig bis auf `DartsCallerSource` (wartet auf Phase 0): Einstellungen, Vorlagen, Export/Import, Sicherungen (Oberfläche unter Einstellungen → Daten), Dart-Projektion mit Rebuild und `source_log` sind da (Migration 0002).
 - `pnpm test:e2e` nutzt einen eigenen temporären Datenordner und berührt die echte Datenbank nicht.
+
+- Optik aufgewertet: Arena-Look (tiefes Blau, Dartscheiben-Ringe im Hintergrund, Glühen in der Spielerfarbe beim aktiven Spieler, Dart-Felder mit Einschlag-Animation, Zahl „tickt“ bei Änderung). Siegerbildschirm (`components/Victory.tsx`): Scheinwerferstrahlen, Pokal, Konfetti auf Canvas (`Confetti.tsx`, ohne Abhängigkeit, aus bei „weniger Bewegung“), Bilanz des Siegers mit Hochzählen, Platzierungen mit Medaillen. Beim Leg-Gewinn gibt es einen kurzen Konfetti-Schub.

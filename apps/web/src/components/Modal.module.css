@@ -14,9 +14,11 @@
   max-height: 100%;
   overflow: auto;
   padding: var(--space-5);
-  background: var(--surface-1);
+  background: linear-gradient(180deg, var(--surface-2), var(--surface-1) 38%);
   border: 1px solid var(--line);
+  border-top: 3px solid var(--accent-strong);
   border-radius: var(--radius-m);
+  box-shadow: var(--shadow-panel);
   animation: rise var(--dur-mid) cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
