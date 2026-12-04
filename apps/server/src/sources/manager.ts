@@ -1,5 +1,6 @@
 import { EventEmitter } from 'node:events';
 import { AutodartsCloudSource } from './autodarts-cloud';
+import type { Diagnostics } from './autodarts-cloud';
 import type { AutodartsCredentials } from './autodarts-cloud';
 import { SimulatorSource } from './simulator';
 import type { SourceEvents, SourceStatus, ThrowSource } from './types';
@@ -53,6 +54,12 @@ export class SourceManager extends EventEmitter<SourceEvents> implements ThrowSo
 
   get currentCredentials(): AutodartsCredentials | null {
     return this.credentials;
+  }
+
+  /** Live view of the Autodarts messages; null when Autodarts is not the active source. */
+  diagnostics(): Diagnostics | null {
+    const current = this.choice === 'autodarts' ? this.current() : null;
+    return current instanceof AutodartsCloudSource ? current.diagnostics() : null;
   }
 
   status(): SourceStatus {

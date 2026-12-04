@@ -117,6 +117,22 @@ describe('Wurfquelle in den Einstellungen', () => {
     expect(again.sources.active).toBe('autodarts');
   });
 
+  it('hat den Live-Mitschnitt nur, solange Autodarts verbunden werden kann', async () => {
+    const { app } = await start();
+    expect((await app.fastify.inject('/api/source/log')).json()).toBeNull();
+    await app.fastify.inject({
+      method: 'PUT',
+      url: '/api/source',
+      payload: { active: 'autodarts' },
+    });
+    expect((await app.fastify.inject('/api/source/log')).json()).toBeNull(); // ohne Zugangsdaten
+    await app.fastify.inject({ method: 'PUT', url: '/api/source/autodarts', payload: login });
+    expect((await app.fastify.inject('/api/source/log')).json()).toMatchObject({
+      counts: { messages: 0 },
+      recent: [],
+    });
+  });
+
   it('lehnt eine unbekannte Quelle ab', async () => {
     const { app } = await start();
     const res = await app.fastify.inject({

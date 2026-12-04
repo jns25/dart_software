@@ -23,6 +23,62 @@ interface TestResult {
   detail: string;
 }
 
+interface LiveLog {
+  counts: { messages: number; throws: number; takeouts: number; ignored: number };
+  recent: { at: string; kind: string; text: string }[];
+}
+
+/** Shows what Autodarts sends, so the first test at the board needs no database digging. */
+function LiveMonitor() {
+  const [log, setLog] = useState<LiveLog | null>(null);
+  useEffect(() => {
+    let alive = true;
+    const load = () =>
+      fetch('/api/source/log')
+        .then((response) => (response.ok ? (response.json() as Promise<LiveLog | null>) : null))
+        .then((data) => alive && setLog(data))
+        .catch(() => alive && setLog(null));
+    load();
+    const timer = setInterval(load, 1500);
+    return () => {
+      alive = false;
+      clearInterval(timer);
+    };
+  }, []);
+
+  if (!log) return null;
+  const { counts } = log;
+  return (
+    <div className={styles.field} data-testid="live-monitor">
+      <span className={styles.label}>Live-Mitschnitt von Autodarts</span>
+      <p className={styles.result} role="status" data-testid="live-counts">
+        {counts.messages} Nachrichten: {counts.throws} mit Wurf, {counts.takeouts} Takeout,{' '}
+        {counts.ignored} nicht erkannt
+      </p>
+      {log.recent.length === 0 ? (
+        <span className={styles.hint}>
+          Noch nichts angekommen. Wirf einen Dart oder starte ein Spiel bei Autodarts.
+        </span>
+      ) : (
+        <ol className={`${styles.backups} ${styles.log}`} aria-label="Letzte Nachrichten">
+          {[...log.recent].reverse().map((entry, index) => (
+            <li key={`${entry.at}-${index}`} title={entry.text}>
+              <span>
+                {new Date(entry.at).toLocaleTimeString('de-DE')} · {entry.kind}
+              </span>
+              <code>{entry.text.slice(0, 90)}</code>
+            </li>
+          ))}
+        </ol>
+      )}
+      <span className={styles.hint}>
+        Nicht erkannt heißt: Willy Pally versteht die Nachricht nicht. Fahre mit der Maus über eine
+        Zeile für den ganzen Text. Alles wird 14 Tage lang in der Datenbank mitgeschrieben.
+      </span>
+    </div>
+  );
+}
+
 async function call<T>(url: string, method: string, body?: unknown): Promise<T> {
   const response = await fetch(url, {
     method,
@@ -149,6 +205,8 @@ export function SourceSection() {
           landen in derselben Datenbank, die Würfe sind aber als „simulator“ gekennzeichnet.
         </span>
       </div>
+
+      {info.active === 'autodarts' && <LiveMonitor />}
 
       <form className={styles.field} onSubmit={save} aria-label="Autodarts-Zugangsdaten">
         <span className={styles.label}>Autodarts-Zugangsdaten</span>

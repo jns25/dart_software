@@ -317,6 +317,8 @@ test('Wurfquelle: Autodarts einrichten, testen und wieder auf den Simulator wech
   await expect(source.getByTestId('source-status')).toContainText('Zugangsdaten fehlen');
   await expect(source.getByTestId('autodarts-test')).toBeDisabled();
 
+  // Gespeichert wird beim Simulator: sonst würde der Test echte Anmeldeversuche ins Netz schicken.
+  await source.getByTestId('source-simulator').click();
   await source.getByTestId('autodarts-email').fill('spieler@example.de');
   await source.getByTestId('autodarts-password').fill('geheim');
   await source.getByTestId('autodarts-board').fill('board-123');
@@ -328,8 +330,7 @@ test('Wurfquelle: Autodarts einrichten, testen und wieder auf den Simulator wech
     /gespeichert/,
   );
 
-  // Zurück zum Simulator: die Verbindung steht sofort wieder, das Bedienfeld ist da.
-  await source.getByTestId('source-simulator').click();
+  // Die Verbindung des Simulators steht weiter.
   await expect(source.getByTestId('source-status')).toContainText('Verbunden');
   await page.getByTestId('settings-back').click();
   await expect(page.getByTestId('connection-pill')).toContainText('Bereit');

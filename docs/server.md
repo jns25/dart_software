@@ -151,6 +151,9 @@ Ein leeres Passwortfeld behält das gespeicherte Passwort. Das Passwort wird nie
 Die Board-ID steht auf play.autodarts.io unter „Meine Boards“. Die Dateien liegen bewusst nicht in der Datenbank, Export und Sicherungen enthalten das Passwort also nicht.
 `WP_SOURCE` legt nur die Startquelle fest, solange noch nichts in den Einstellungen gewählt wurde; die Datenbank (`willy-simulator.db` bei `WP_SOURCE=simulator`) bleibt davon unberührt.
 
+**Live-Mitschnitt:** Ist Autodarts gewählt, zeigt der Bereich die letzten 30 Rohnachrichten und zählt Würfe, Takeouts und nicht erkannte Nachrichten
+(`GET /api/source/log`). Beendet Autodarts sein Spiel, meldet die Verbindungsanzeige das, bis wieder ein Wurf kommt.
+
 **API:** `GET/PUT /api/source`, `PUT/DELETE /api/source/autodarts`, `POST /api/source/autodarts/test`.
 
 **Regeln im Code:** Nur die Segmente der Würfe zählen, jeder Dart wird einmal weitergegeben (Autodarts-Nummern werden ignoriert). „Board geleert“

@@ -269,6 +269,7 @@ export async function buildApp(options: AppOptions): Promise<App> {
   };
 
   fastify.get('/api/source', async () => sourceView());
+  fastify.get('/api/source/log', async () => sources.diagnostics());
   fastify.put('/api/source', async (request, reply) => {
     const body = z.object({ active: z.enum(['simulator', 'autodarts']) }).safeParse(request.body);
     if (!body.success) return reply.code(400).send({ error: 'Ungültige Wurfquelle' });

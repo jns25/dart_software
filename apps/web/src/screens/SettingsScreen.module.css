@@ -142,6 +142,17 @@
   background: var(--surface-1, var(--surface-2));
   font-size: 0.9rem;
 }
+.log li {
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.log code {
+  overflow: hidden;
+  font-size: 0.8rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .backups a {
   color: var(--text);
 }

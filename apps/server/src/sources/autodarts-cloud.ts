@@ -33,6 +33,16 @@ export interface AutodartsOptions {
   retry?: { firstMs: number; maxMs: number };
 }
 
+export type MessageKind = 'wurf' | 'takeout' | 'spiel' | 'ignoriert' | 'kein JSON';
+
+export interface Diagnostics {
+  counts: { messages: number; throws: number; takeouts: number; ignored: number };
+  /** Newest last. */
+  recent: { at: string; kind: MessageKind; text: string }[];
+}
+
+const RECENT_MAX = 30;
+
 interface Tokens {
   access: string;
   refresh: string;
@@ -67,6 +77,8 @@ export class AutodartsCloudSource extends EventEmitter<SourceEvents> implements 
   private readonly seen = new Set<string>();
   /** A dart came in since the last takeout: only then does "takeout finished" mean something. */
   private dartsOnBoard = false;
+  private readonly counts = { messages: 0, throws: 0, takeouts: 0, ignored: 0 };
+  private readonly recent: Diagnostics['recent'] = [];
 
   constructor(private readonly options: AutodartsOptions) {
     super();
@@ -79,6 +91,20 @@ export class AutodartsCloudSource extends EventEmitter<SourceEvents> implements 
 
   status(): SourceStatus {
     return { connected: this.connected, lastMessageAt: this.lastMessageAt, detail: this.detail };
+  }
+
+  /** What came in lately, for the live view in the settings. */
+  diagnostics(): Diagnostics {
+    return { counts: { ...this.counts }, recent: [...this.recent] };
+  }
+
+  private note(kind: MessageKind, text: string): void {
+    this.counts.messages += 1;
+    if (kind === 'wurf') this.counts.throws += 1;
+    else if (kind === 'takeout') this.counts.takeouts += 1;
+    else if (kind === 'ignoriert' || kind === 'kein JSON') this.counts.ignored += 1;
+    this.recent.push({ at: this.lastMessageAt ?? '', kind, text: text.slice(0, 600) });
+    if (this.recent.length > RECENT_MAX) this.recent.shift();
   }
 
   async start(): Promise<void> {
@@ -215,15 +241,30 @@ export class AutodartsCloudSource extends EventEmitter<SourceEvents> implements 
     try {
       json = JSON.parse(text);
     } catch {
+      this.note('kein JSON', text);
       return; // not JSON: nothing for us
     }
-    for (const message of parseAutodartsMessage(json)) {
+    const parsed = parseAutodartsMessage(json);
+    const meaningful = parsed.filter((m) => m.type !== 'ignored');
+    const first = meaningful[0];
+    this.note(
+      !first
+        ? 'ignoriert'
+        : meaningful.some((m) => m.type === 'throw')
+          ? 'wurf'
+          : first.type === 'takeout-started' || first.type === 'takeout-finished'
+            ? 'takeout'
+            : 'spiel',
+      text,
+    );
+    for (const message of parsed) {
       switch (message.type) {
         case 'throw':
           if (this.seen.has(message.id)) break;
           this.seen.add(message.id);
           if (this.seen.size > 500) this.seen.delete(this.seen.values().next().value as string);
           this.dartsOnBoard = true;
+          if (this.connected) this.detail = 'Verbunden mit Autodarts';
           this.emit('dart', {
             segment: message.segment,
             source: 'autodarts',
@@ -260,6 +301,8 @@ export class AutodartsCloudSource extends EventEmitter<SourceEvents> implements 
             );
             this.subscribedMatch = null;
           }
+          this.detail =
+            'Verbunden, aber das Autodarts-Spiel ist zu Ende. Würfe kommen eventuell nicht mehr an';
           this.emit('source-game-ended');
           break;
         default:

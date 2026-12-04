@@ -211,6 +211,50 @@ describe('AutodartsCloudSource', () => {
     await t.source.stop();
   });
 
+  it('führt Buch über die eingegangenen Nachrichten für den Live-Mitschnitt', async () => {
+    const t = setup();
+    await t.source.start();
+    await vi.waitFor(() => expect(t.sockets).toHaveLength(1));
+    const socket = t.sockets[0]!;
+    socket.emitOpen();
+    socket.emitJson({
+      channel: 'autodarts.boards',
+      topic: 'board-1.state',
+      data: {
+        throws: [{ id: 'a', segment: { name: 'T20', number: 20, bed: 'x', multiplier: 3 } }],
+      },
+    });
+    socket.emitJson({ channel: 'irgendwas', topic: 'x', data: {} });
+    socket.handlers.message?.('kein json');
+    const { counts, recent } = t.source.diagnostics();
+    expect(counts).toEqual({ messages: 3, throws: 1, takeouts: 0, ignored: 2 });
+    expect(recent.map((r) => r.kind)).toEqual(['wurf', 'ignoriert', 'kein JSON']);
+    for (let i = 0; i < 40; i += 1) socket.emitJson({ n: i });
+    expect(t.source.diagnostics().recent).toHaveLength(30);
+    await t.source.stop();
+  });
+
+  it('meldet, wenn das Autodarts-Spiel zu Ende ist, und nimmt es mit dem nächsten Wurf zurück', async () => {
+    const t = setup();
+    await t.source.start();
+    await vi.waitFor(() => expect(t.sockets).toHaveLength(1));
+    const socket = t.sockets[0]!;
+    socket.emitOpen();
+    socket.emitJson({
+      channel: 'autodarts.boards',
+      topic: 'board-1.matches',
+      data: { event: 'finish', id: 'm1' },
+    });
+    expect(t.source.status().detail).toMatch(/Spiel ist zu Ende/);
+    socket.emitJson({
+      channel: 'autodarts.boards',
+      topic: 'board-1.state',
+      data: { throws: [{ id: 'z', segment: { name: 'S5', number: 5, bed: 'x', multiplier: 1 } }] },
+    });
+    expect(t.source.status().detail).toBe('Verbunden mit Autodarts');
+    await t.source.stop();
+  });
+
   it('meldet pro Takeout genau einmal „Board geleert“ und nur nach Darts', async () => {
     const t = setup();
     await t.source.start();
