@@ -1,0 +1,10 @@
+.notice {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  padding: var(--space-3) var(--space-5);
+  background: color-mix(in srgb, var(--danger) 22%, var(--surface-1, var(--surface-2)));
+  border-bottom: 1px solid var(--danger);
+  color: var(--text);
+  font-weight: 600;
+}

@@ -1,10 +1,15 @@
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { defineConfig } from '@playwright/test';
 
 const SERVER_PORT = 4412;
 const WEB_PORT = 5174;
+// Own data folder per run, so the tests never touch the real database.
+const DATA_DIR = mkdtempSync(join(tmpdir(), 'willy-pally-e2e-'));
 
 /**
- * E2E runs against a fresh in-memory server with the simulator (no cameras needed) and the Vite dev
+ * E2E runs against a fresh server with its own temporary data folder with the simulator (no cameras needed) and the Vite dev
  * server in front of it. It uses the installed Chrome, so no browser download is required.
  */
 export default defineConfig({
@@ -24,7 +29,12 @@ export default defineConfig({
     {
       command: 'pnpm --filter @willy-pally/server start',
       url: `http://127.0.0.1:${SERVER_PORT}/api/health`,
-      env: { WP_PORT: String(SERVER_PORT), WP_SOURCE: 'simulator', WP_SEED_PLAYERS: '1' },
+      env: {
+        WP_PORT: String(SERVER_PORT),
+        WP_SOURCE: 'simulator',
+        WP_SEED_PLAYERS: '1',
+        WP_DATA_DIR: DATA_DIR,
+      },
       reuseExistingServer: false,
       timeout: 60_000,
     },

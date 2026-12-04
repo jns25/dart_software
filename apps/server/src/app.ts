@@ -5,6 +5,9 @@ import Fastify from 'fastify';
 import type { FastifyInstance } from 'fastify';
 import { ConnectionMonitor } from './connection';
 import type { ServerConfig } from './config';
+import { SqliteEventStore } from './db/sqlite-event-store';
+import { SqlitePlayerRepository } from './db/sqlite-players';
+import type { Storage } from './db/database';
 import { MemoryEventStore } from './event-store';
 import type { EventStore } from './event-store';
 import { GameService } from './game-service';
@@ -26,6 +29,10 @@ export interface AppOptions {
   webDir?: string;
   /** Folder with sound packs (`<pack>/manifest.json` plus audio files); served at `/sounds/`. */
   soundsDir?: string;
+  /** The opened database. Without it everything lives in memory (tests). */
+  storage?: Storage;
+  /** Version recorded with new matches. */
+  appVersion?: string;
 }
 
 export interface App {
@@ -55,19 +62,41 @@ export async function buildApp(options: AppOptions): Promise<App> {
     );
   }
 
-  const players = new PlayerRegistry();
-  if (config.seedPlayers && simulator) {
+  const storage = options.storage;
+  const players = storage
+    ? new PlayerRegistry(undefined, undefined, new SqlitePlayerRepository(storage.db))
+    : new PlayerRegistry();
+  const store =
+    options.store ??
+    (storage
+      ? new SqliteEventStore(storage.db, options.appVersion ?? 'dev')
+      : new MemoryEventStore());
+  // Demo players only fill an empty list, and never touch a database that is read-only.
+  if (config.seedPlayers && simulator && !storage?.readOnly && players.list().length === 0) {
     for (const name of DEMO_PLAYERS) players.create({ name });
   }
 
   const monitor = new ConnectionMonitor(sources);
   const service = new GameService({
-    store: options.store ?? new MemoryEventStore(),
+    store,
+    readOnlyNotice: storage?.readOnly ? storage.notice : null,
+    log: (message) => fastify.log.error(message),
     players,
     sources,
     monitor,
     simulator,
   });
+
+  service.resume();
+
+  // A database from a newer version stays untouched: player changes are refused as well.
+  if (storage?.readOnly) {
+    fastify.addHook('preHandler', async (request, reply) => {
+      if (request.method !== 'GET' && request.url.startsWith('/api/players')) {
+        return reply.code(409).send({ error: storage.notice });
+      }
+    });
+  }
 
   if (options.webDir && existsSync(options.webDir)) {
     await fastify.register(fastifyStatic, { root: options.webDir });
@@ -148,6 +177,7 @@ export async function buildApp(options: AppOptions): Promise<App> {
       await hub.close();
       for (const source of sources) await source.stop();
       await fastify.close();
+      storage?.db.close();
     },
   };
 }

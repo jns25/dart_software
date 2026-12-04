@@ -3,7 +3,7 @@ import { randomInt, randomUUID } from 'node:crypto';
 import { checkoutDisplay, reduce, undoTarget, triple } from '@willy-pally/engine';
 import type { GameEvent, GameEventBody, MatchState, PlayerInfo } from '@willy-pally/engine';
 import type { ConnectionMonitor } from './connection';
-import type { EventStore } from './event-store';
+import type { EventStore, MatchStatus } from './event-store';
 import type { PlayerRegistry } from './players';
 import type { Command, MatchView, Snapshot } from './protocol';
 import type { SimulatorSource } from './sources/simulator';
@@ -29,6 +29,10 @@ export interface GameServiceDeps {
   simulator?: SimulatorSource;
   now?: () => Date;
   newId?: () => string;
+  /** The data cannot be changed (database from a newer version): every command is refused with this text. */
+  readOnlyNotice?: string | null;
+  /** Receives problems that must not stop the server, e.g. an unreadable stored match. */
+  log?: (message: string) => void;
 }
 
 interface CurrentMatch {
@@ -37,6 +41,8 @@ interface CurrentMatch {
   events: GameEvent[];
   state: MatchState;
   view: MatchView;
+  /** What the store has recorded about how this match stands. */
+  status: MatchStatus;
 }
 
 function isActive(state: MatchState): boolean {
@@ -69,6 +75,7 @@ export class GameService extends EventEmitter<{ change: [] }> {
       connection: this.deps.monitor.view(),
       simulator: this.deps.simulator !== undefined,
       match: this.current?.view ?? null,
+      storageNotice: this.deps.readOnlyNotice ?? null,
     };
   }
 
@@ -78,9 +85,26 @@ export class GameService extends EventEmitter<{ change: [] }> {
     this.emit('change');
   }
 
+  /** Picks up the match that was running when the server stopped (call once after construction). */
+  resume(): void {
+    const stored = this.deps.store.latestRunning();
+    if (!stored) return;
+    try {
+      const events = this.deps.store.list(stored.id);
+      if (events.length > 0) this.setCurrent(stored.id, stored.startedAt, events, stored.status);
+    } catch (error) {
+      this.deps.log?.(
+        `Das laufende Spiel ${stored.id} konnte nicht geladen werden: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+    }
+  }
+
   // -- throw sources ------------------------------------------------------------------------
 
   private onDart(dart: DartInput): void {
+    if (this.deps.readOnlyNotice) return;
     if (!this.current || !isActive(this.current.state)) return;
     this.append({
       type: 'DartThrown',
@@ -92,6 +116,7 @@ export class GameService extends EventEmitter<{ change: [] }> {
   }
 
   private onBoardCleared(): void {
+    if (this.deps.readOnlyNotice) return;
     if (!this.current || !isActive(this.current.state)) return;
     this.append({ type: 'BoardCleared' });
   }
@@ -99,6 +124,7 @@ export class GameService extends EventEmitter<{ change: [] }> {
   // -- commands -----------------------------------------------------------------------------
 
   execute(command: Command): void {
+    if (this.deps.readOnlyNotice) throw new CommandError('read-only', this.deps.readOnlyNotice);
     switch (command.type) {
       case 'createMatch':
         return this.createMatch(command);
@@ -232,9 +258,23 @@ export class GameService extends EventEmitter<{ change: [] }> {
     this.setCurrent(match.id, match.startedAt, [...match.events, event]);
   }
 
-  private setCurrent(id: string, startedAt: string, events: GameEvent[]): void {
+  private setCurrent(
+    id: string,
+    startedAt: string,
+    events: GameEvent[],
+    recorded: MatchStatus = 'running',
+  ): void {
     const state = reduce(events);
+    const status: MatchStatus =
+      state.phase === 'finished' ? 'finished' : state.phase === 'aborted' ? 'aborted' : 'running';
+    if (status !== recorded) {
+      const ranks = Object.fromEntries(
+        (state.matchResult?.ranking ?? []).map((entry) => [entry.playerId, entry.rank]),
+      );
+      this.deps.store.setStatus(id, status, ranks);
+    }
     this.current = {
+      status,
       id,
       startedAt,
       events,

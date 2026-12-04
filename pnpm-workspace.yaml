@@ -5,3 +5,5 @@ packages:
 # esbuild (via tsx/vitest) braucht kein Build-Skript: die Binärdatei kommt als Paket mit.
 allowBuilds:
   esbuild: false
+  # Lädt die fertige SQLite-Binärdatei für Windows/Linux (kein Compiler nötig).
+  better-sqlite3: true

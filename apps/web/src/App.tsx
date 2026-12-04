@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { SoundPlayer } from './audio/SoundPlayer';
+import { StorageNotice } from './components/StorageNotice';
 import { Toasts } from './components/Toasts';
 import { GameScreen } from './screens/GameScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
@@ -66,6 +67,7 @@ export function App() {
   return (
     <>
       <SoundPlayer />
+      <StorageNotice />
       {hashView === 'settings' ? (
         <SettingsScreen onBack={back} />
       ) : showGame ? (

@@ -55,6 +55,8 @@ export interface Snapshot {
   /** The simulator accepts `sim*` commands. */
   simulator: boolean;
   match: MatchView | null;
+  /** Set when the stored data cannot be changed (e.g. it comes from a newer version). */
+  storageNotice: string | null;
 }
 
 // ---------------------------------------------------------------------------------------------

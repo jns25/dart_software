@@ -23,4 +23,6 @@
 - Undo nimmt das letzte wirksame Ereignis zurück, auch ein wirkungsloses `BoardCleared`; ein Redo gibt es nicht. Prüfen, ob das in Phase 4 in der UI stört.
 - Offene Fragen aus PLAN §10 nicht beantwortet, vorläufig so entschieden (leicht änderbar): Legs und Sätze sind schon im Startdialog, die Oberfläche ist für Monitor/TV im Querformat gebaut (Hochformat stapelt nur), eine Handy-Fernbedienung gibt es nicht.
 - `pnpm test:e2e` nutzt das installierte Chrome (kein Browser-Download) und startet eigenen Server (Port 4412) und Vite (Port 5174); ein laufendes `pnpm dev` stört dabei nicht, ein zweiter Vite im selben Ordner auf Port 5173 schon (Vite-Sperre).
-- Spiel-Lineup und letzte Einstellungen merkt sich die Oberfläche nur im Browser (`localStorage`); die Datenbank kommt mit dem Rest von Phase 2.
+- Spiel-Lineup und letzte Einstellungen merkt sich die Oberfläche nur im Browser (`localStorage`).
+- SQLite ist da (siehe `docs/server.md`, „Speicherung“): Migrationen mit Prüfsummen, Sicherungen, Schreibschutz bei neuerer Datenbank, Spiel läuft nach Neustart weiter. Offen aus Phase 2: Einstellungen in der DB, Export/Import, Sicherungs-UI, Dart-Tabelle, `source_log`, Spielvorlagen.
+- `pnpm test:e2e` nutzt einen eigenen temporären Datenordner und berührt die echte Datenbank nicht.

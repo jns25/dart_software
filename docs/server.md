@@ -1,8 +1,8 @@
 # Server (`apps/server`)
 
 Fastify-Server auf Port 4410. Stand: schlanke Variante von Phase 2. Es gibt **Simulator** statt Wurferkennung und
-einen **Speicher im Arbeitsspeicher** statt SQLite. Beim Neustart sind Spiele und Spieler weg
-(im Simulator-Modus werden vier Demo-Spieler angelegt).
+eine **SQLite-Datenbank** im Datenordner (siehe Abschnitt „Speicherung“). Spiele und Spieler überleben einen Neustart,
+ein laufendes Spiel wird danach fortgesetzt. Im Simulator-Modus werden vier Demo-Spieler angelegt, wenn die Liste leer ist.
 
 ## Starten
 
@@ -18,7 +18,7 @@ pnpm start      # Server ohne Watch
 | `WP_PORT` | `4410` | Port |
 | `WP_SOURCE` | `simulator` | Wurfquelle. `darts-caller` ist noch nicht gebaut und bricht den Start ab |
 | `WP_SEED_PLAYERS` | `1` | Demo-Spieler anlegen, wenn die Liste leer ist (nur Simulator) |
-| `WP_DATA_DIR` | `%APPDATA%\WillyPally` bzw. `~/.local/share/willy-pally` | Datenordner außerhalb des Programmordners (PLAN §6); bisher nur `sounds/` genutzt |
+| `WP_DATA_DIR` | `%APPDATA%\WillyPally` bzw. `~/.local/share/willy-pally` | Datenordner außerhalb des Programmordners (PLAN §6); enthält `willy.db`, `willy-simulator.db`, `backups/` und `sounds/` |
 | `WP_WEB_DIR` | `apps/web/dist` | Ordner mit der gebauten Oberfläche; liegt er vor, liefert der Server sie unter `/` aus |
 
 Kontrolle: `http://127.0.0.1:4410/api/health` liefert `{"ok":true}`, `http://127.0.0.1:4410/api/state` den kompletten Stand.
@@ -29,14 +29,14 @@ Kontrolle: `http://127.0.0.1:4410/api/health` liefert `{"ok":true}`, `http://127
 SimulatorSource ──dart/board-cleared──► GameService ──► Engine (reduce) ──► Snapshot ──► WebSocket /ws
                                             ▲                                   │
               Befehle vom Browser ──────────┘                               alle Clients
-EventStore (Speicher)   PlayerRegistry (Speicher)   ConnectionMonitor (Ampel)
+SqliteEventStore   SqlitePlayerRepository   ConnectionMonitor (Ampel)
 ```
 
 - `sources/types.ts` – Schnittstelle `ThrowSource` (PLAN §7). `sources/simulator.ts` ist die erste Umsetzung.
 - `game-service.ts` – wandelt Befehle und Wurfquellen-Ereignisse in Events um, hält den aktuellen Spielstand,
   prüft Befehle (`CommandError` mit Code und deutscher Meldung).
 - `connection.ts` – Ampel grün/gelb/rot aus dem Zustand aller Quellen. „Spiel starten“ geht nur bei grün.
-- `event-store.ts`, `players.ts` – Platzhalter, die später durch SQLite ersetzt werden.
+- `event-store.ts`, `players.ts` – Schnittstellen (`EventStore`, `PlayerRepository`) mit Speicher-Varianten für Tests; `db/` enthält die SQLite-Umsetzungen.
 
 ## WebSocket `/ws`
 
@@ -84,3 +84,25 @@ Spieler werden nie gelöscht, nur archiviert.
 - SQLite, Migrationen, Backups, Datenverzeichnis nach PLAN §6; Fortsetzen nach Neustart.
 - Einstellungen mit zod, Projektion `darts` für die Statistik.
 - `DartsCallerSource` (wartet auf Phase 0), Board-Manager-Ping und „keine Nachricht seit X Minuten“ in der Ampel.
+
+## Speicherung (SQLite)
+
+Die Datenbank liegt **außerhalb des Repos** im Datenordner (`WP_DATA_DIR`). Mit `WP_SOURCE=simulator` heißt sie
+`willy-simulator.db`, sonst `willy.db`, damit Testwürfe nie mit echten Spielen vermischt werden.
+
+- **Migrationen:** `apps/server/migrations/NNNN_*.sql`, lückenlos nummeriert, jede in einer Transaktion; der Stand steht in
+  `meta.schema_version`. Bestehende Migrationen werden nie geändert. `migrations/checksums.json` hält die SHA-256-Summe jeder
+  Migration (Zeilenenden egal); stimmt eine nicht, startet der Server nicht. Nach dem Anlegen einer neuen Migration:
+  `pnpm --filter @willy-pally/server db:checksums`. Schlägt eine Migration fehl, wird sie zurückgerollt.
+- **Sicherungen** (`<Datenordner>/backups/`, je Art die letzten 30): vor jeder Migration `willy-vor-migration-v<N>-<Zeit>.db`,
+  beim ersten Start des Tages `willy-taeglich-<Datum>.db`. Erstellt per `VACUUM INTO`, also vollständige, lesbare Datenbanken.
+- **Neuere Datenbank:** Stammt die Datei aus einer neueren Programmversion, öffnet der Server sie nur lesend. Befehle und
+  Spieler-Änderungen werden mit einer Meldung abgelehnt (`read-only`, HTTP 409); die Oberfläche zeigt oben einen Hinweis.
+- **Schutz:** `match_events` ist append-only (Trigger gegen UPDATE/DELETE), Spieler lassen sich nicht löschen, nur archivieren.
+- **Fortsetzen:** Beim Start lädt der Server das zuletzt laufende Spiel und baut den Stand per `reduce(events)` neu auf.
+  Beendete und abgebrochene Spiele bleiben mit Status und Platzierungen gespeichert. Ein unlesbares Spiel wird geloggt und
+  übersprungen, es verhindert den Start nicht.
+- `better-sqlite3` lädt bei `pnpm install` ein vorgebautes Binary (Build-Skripte sind in `pnpm-workspace.yaml` erlaubt).
+
+Noch nicht in der Datenbank: Einstellungen (liegen weiter im Browser), Export/Import, Sicherungen über die Oberfläche,
+Dart-Tabelle für Statistiken, `source_log`, Spielvorlagen.
