@@ -5,12 +5,14 @@ import { Toasts } from './components/Toasts';
 import { GameScreen } from './screens/GameScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
 import { StartScreen } from './screens/StartScreen';
+import { StatsScreen } from './screens/StatsScreen';
 import { useSettings } from './lib/settings';
 import { useApp } from './lib/socket';
 
-type View = 'start' | 'game' | 'settings';
+type View = 'start' | 'game' | 'settings' | 'stats';
 
 function readHash(): View | null {
+  if (window.location.hash === '#/statistik') return 'stats';
   if (window.location.hash === '#/spiel') return 'game';
   if (window.location.hash === '#/einstellungen') return 'settings';
   if (window.location.hash === '#/') return 'start';
@@ -18,7 +20,12 @@ function readHash(): View | null {
 }
 
 function go(view: View): void {
-  window.location.hash = { game: '#/spiel', settings: '#/einstellungen', start: '#/' }[view];
+  window.location.hash = {
+    game: '#/spiel',
+    settings: '#/einstellungen',
+    stats: '#/statistik',
+    start: '#/',
+  }[view];
 }
 
 /** Tiny hash router plus the global look settings (mark colour, theme, text size). */
@@ -52,7 +59,7 @@ export function App() {
   useEffect(() => {
     if (decided || !snapshot) return;
     setDecided(true);
-    if (readHash() === 'settings') return;
+    if (readHash() === 'settings' || readHash() === 'stats') return;
     if (running) go('game');
     else go('start');
   }, [decided, snapshot, running]);
@@ -68,7 +75,9 @@ export function App() {
     <>
       <SoundPlayer />
       <StorageNotice />
-      {hashView === 'settings' ? (
+      {hashView === 'stats' ? (
+        <StatsScreen onBack={back} />
+      ) : hashView === 'settings' ? (
         <SettingsScreen onBack={back} />
       ) : showGame ? (
         <GameScreen snapshot={snapshot!} match={match} onLeave={leave} />

@@ -45,6 +45,11 @@
   pointer-events: none;
 }
 
+.heat {
+  fill: var(--mark);
+  pointer-events: none;
+}
+
 .hover {
   fill: none;
   stroke: var(--accent-strong);

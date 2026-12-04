@@ -7,6 +7,8 @@ import type { FastifyInstance } from 'fastify';
 import { ConnectionMonitor } from './connection';
 import { backupBeforeImport, describeBackups, manualBackup } from './db/backup';
 import { exportAll, importAll, ImportError } from './db/export';
+import { computeStats, playerStats, STATS_RANGES } from './db/player-stats';
+import type { StatsRange } from './db/player-stats';
 import { projectDarts } from './db/projection';
 import { SourceLog } from './db/source-log';
 import { SqliteSettingsRepository, SqliteTemplateRepository } from './db/sqlite-user-data';
@@ -180,6 +182,23 @@ export async function buildApp(options: AppOptions): Promise<App> {
   fastify.get('/api/state', async () => service.snapshot());
 
   fastify.get('/api/players', async () => players.list());
+  fastify.get<{ Params: { id: string }; Querystring: { range?: string; simulator?: string } }>(
+    '/api/players/:id/stats',
+    async (request, reply) => {
+      const range = request.query.range ?? 'all';
+      if (!(STATS_RANGES as readonly string[]).includes(range)) {
+        return reply.code(400).send({ error: 'Ungültiger Zeitraum' });
+      }
+      const base = {
+        playerId: request.params.id,
+        range: range as StatsRange,
+        includeSimulator: request.query.simulator === '1',
+      };
+      return storage
+        ? playerStats(storage.db, request.params.id, base)
+        : computeStats(base, [], []);
+    },
+  );
   fastify.post('/api/players', async (request, reply) => {
     const body = newPlayerSchema.safeParse(request.body);
     if (!body.success) return reply.code(400).send({ error: 'Ungültige Spielerdaten' });

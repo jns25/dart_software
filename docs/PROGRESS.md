@@ -8,7 +8,7 @@
 | 3 – Web-Grundgerüst und Spielbildschirm | fertig (Simulator) | 04.12.2026 | Start- und Spielbildschirm, Scheibe, Checkout-Leiste, Korrekturen, Simulator-Panel, 3 E2E-Szenarien grün, Details in `docs/web.md`. Noch nicht am echten Board geprüft |
 | 4 – Korrekturen und Robustheit | offen | | |
 | 5 – Ton und Sprecher | teilweise | 04.12.2026 | Effekte und Sprecher mit Browser-Stimme fertig (Ansagen, Vorlagen, Ducking, Einstellungen, `docs/web.md`). Offen: Piper/Thorsten mit Cache auf dem Server, Aussprachename pro Spieler bearbeiten, Einlaufsound |
-| 6 – Statistiken und Historie | offen | | |
+| 6 – Statistiken und Historie | teilweise | 04.12.2026 | Spielerstatistik (Kennzahlen, Zeitraumfilter, Average-Verlauf, Trefferverteilung auf der Scheibe) unter `#/statistik`. Offen: Spielervergleich, Historie mit Replay, Erkennungsqualität |
 | 7 – Feinschliff und Start | offen | | |
 
 ## Offene Punkte / Entscheidungen

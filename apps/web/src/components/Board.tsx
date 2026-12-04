@@ -27,6 +27,8 @@ interface BoardProps {
   onPick?: (segment: Segment, point: Point) => void;
   /** Accessible name, e.g. "Dartscheibe". */
   label?: string;
+  /** Statistics view: hits per field ("20:T", "25:DB", …); fields glow by how often they were hit. */
+  heat?: Record<string, number>;
 }
 
 const VIEW = 215;
@@ -126,7 +128,12 @@ function toSvgPoint(svg: SVGSVGElement, clientX: number, clientY: number): Point
  * Dartboard drawn from code (PLAN.md §3.6). Clicking reports the hit position; the darts of the
  * current turn show as numbered markers and the latest one lights up its field with a short pulse.
  */
-export function Board({ darts, onPick, label = 'Dartscheibe' }: BoardProps) {
+export function Board({ darts, onPick, label = 'Dartscheibe', heat }: BoardProps) {
+  const heatMax = heat ? Math.max(1, ...Object.values(heat)) : 1;
+  const warmth = (key: string) => {
+    const count = heat?.[key] ?? 0;
+    return count === 0 ? 0 : 0.25 + 0.7 * (count / heatMax);
+  };
   const svgRef = useRef<SVGSVGElement>(null);
   const [hover, setHover] = useState<Segment | null>(null);
   const interactive = onPick !== undefined;
@@ -173,6 +180,31 @@ export function Board({ darts, onPick, label = 'Dartscheibe' }: BoardProps) {
       ))}
       <circle r={BOARD_RADII.singleBull} className={`${styles.field} ${styles.green}`} />
       <circle r={BOARD_RADII.doubleBull} className={`${styles.field} ${styles.red}`} />
+
+      {heat && (
+        <g data-testid="board-heat" pointerEvents="none">
+          {FIELDS.map((field, i) => {
+            const opacity = warmth(`${field.segment.sector}:${field.segment.ring}`);
+            return opacity === 0 ? null : (
+              <path key={`heat${i}`} d={field.d} className={styles.heat} fillOpacity={opacity} />
+            );
+          })}
+          {warmth('25:SB') > 0 && (
+            <circle
+              r={BOARD_RADII.singleBull}
+              className={styles.heat}
+              fillOpacity={warmth('25:SB')}
+            />
+          )}
+          {warmth('25:DB') > 0 && (
+            <circle
+              r={BOARD_RADII.doubleBull}
+              className={styles.heat}
+              fillOpacity={warmth('25:DB')}
+            />
+          )}
+        </g>
+      )}
 
       {NUMBERS.map(({ n, x, y }) => (
         <text

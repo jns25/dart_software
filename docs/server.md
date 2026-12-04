@@ -128,6 +128,19 @@ Die Datenbank liegt **außerhalb des Repos** im Datenordner (`WP_DATA_DIR`). Mit
 Zurückspielen einer Sicherung: Server beenden, die Datei statt `willy.db` in den Datenordner legen (die alten `-wal`/`-shm`-Dateien entfernen).
 In einer schreibgeschützten Datenbank sind Änderungen an Spielern, Einstellungen, Vorlagen und Import gesperrt (HTTP 409).
 
+## Spielerstatistik
+
+`GET /api/players/:id/stats?range=all|30d|7d|today&simulator=0|1` rechnet alles aus der Tabelle
+`darts` (nur gezählte Darts, `src/db/player-stats.ts`), nichts wird gespeichert. Neue Kennzahlen
+gelten damit rückwirkend. Simulator-Würfe zählen nur mit `simulator=1`.
+
+- Average: Punkte der Aufnahmen / Darts × 3. Eine Bust-Aufnahme zählt 0. First 9: die ersten drei
+  Aufnahmen jedes Legs.
+- Doppelquote: Darts bei einem Rest von 2 bis 40 (gerade) oder 50, davon Treffer zum Gewinn.
+- Höchstes Finish: Rest zu Beginn der Aufnahme, mit der das Leg gewonnen wurde.
+- Siege: `match_players.final_rank = 1` in beendeten Spielen.
+- Verlauf: Average je Spiel, die letzten 30 Spiele. Trefferverteilung: Treffer je Feld (`20:T`, `25:DB`).
+
 ## Wurfquelle Autodarts (ohne darts-caller)
 
 `WP_SOURCE=autodarts` verbindet sich selbst mit der Autodarts-Cloud (`src/sources/autodarts-cloud.ts`), darts-caller wird nicht gebraucht.

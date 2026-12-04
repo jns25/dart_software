@@ -41,6 +41,9 @@ export function HeaderTools() {
           )}
         </svg>
       </button>
+      <a className={styles.link} href="#/statistik" data-testid="stats-link">
+        Statistik
+      </a>
       <a className={styles.link} href="#/einstellungen">
         Einstellungen
       </a>
