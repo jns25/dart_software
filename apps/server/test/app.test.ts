@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -356,6 +356,46 @@ describe('gebaute Oberfläche', () => {
     try {
       const page = await web.fastify.inject({ method: 'GET', url: '/' });
       expect(page.statusCode).toBe(404);
+    } finally {
+      await web.close();
+    }
+  });
+});
+
+describe('Sound-Packs', () => {
+  it('listet Ordner mit manifest.json und liefert ihre Dateien aus', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'wp-sounds-'));
+    mkdirSync(join(dir, 'Retro'));
+    writeFileSync(join(dir, 'Retro', 'manifest.json'), '{"events":{}}');
+    writeFileSync(join(dir, 'Retro', 'a.wav'), 'RIFF');
+    mkdirSync(join(dir, 'Leer'));
+    const web = await buildApp({
+      config: { host: '127.0.0.1', port: 0, source: 'simulator', seedPlayers: false },
+      logger: false,
+      soundsDir: dir,
+    });
+    try {
+      const list = await web.fastify.inject({ method: 'GET', url: '/api/sounds' });
+      expect(list.json()).toEqual(['Retro']);
+      const file = await web.fastify.inject({ method: 'GET', url: '/sounds/Retro/a.wav' });
+      expect(file.statusCode).toBe(200);
+      const escape = await web.fastify.inject({ method: 'GET', url: '/sounds/..%2F..%2Fx' });
+      expect(escape.statusCode).toBeGreaterThanOrEqual(400);
+    } finally {
+      await web.close();
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('meldet eine leere Liste, wenn es keinen Sound-Ordner gibt', async () => {
+    const web = await buildApp({
+      config: { host: '127.0.0.1', port: 0, source: 'simulator', seedPlayers: false },
+      logger: false,
+      soundsDir: join(tmpdir(), 'wp-sounds-gibt-es-nicht'),
+    });
+    try {
+      const list = await web.fastify.inject({ method: 'GET', url: '/api/sounds' });
+      expect(list.json()).toEqual([]);
     } finally {
       await web.close();
     }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loadConfig } from '../src/config';
+import { defaultDataDir, loadConfig } from '../src/config';
 import { ConnectionMonitor } from '../src/connection';
 import { MemoryEventStore } from '../src/event-store';
 import { PlayerRegistry, PLAYER_COLORS } from '../src/players';
@@ -30,6 +30,18 @@ describe('loadConfig', () => {
     expect(() => loadConfig({ WP_PORT: 'abc' })).toThrow();
     expect(() => loadConfig({ WP_PORT: '70000' })).toThrow();
     expect(() => loadConfig({ WP_SOURCE: 'kamera' })).toThrow();
+  });
+});
+
+describe('defaultDataDir', () => {
+  it('nimmt WP_DATA_DIR, sonst den Plattform-Standard außerhalb des Programmordners', () => {
+    expect(defaultDataDir({ WP_DATA_DIR: 'X:/daten' }, 'win32', 'C:/Users/a')).toBe('X:/daten');
+    expect(
+      defaultDataDir({ APPDATA: 'C:/Users/a/AppData/Roaming' }, 'win32', 'C:/Users/a'),
+    ).toMatch(/WillyPally$/);
+    expect(defaultDataDir({}, 'win32', '/home/a')).toMatch(/AppData.Roaming.WillyPally$/);
+    expect(defaultDataDir({}, 'linux', '/home/a')).toMatch(/\.local.share.willy-pally$/);
+    expect(defaultDataDir({ XDG_DATA_HOME: '/x' }, 'linux', '/home/a')).toMatch(/willy-pally$/);
   });
 });
 

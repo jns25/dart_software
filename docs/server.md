@@ -18,6 +18,7 @@ pnpm start      # Server ohne Watch
 | `WP_PORT` | `4410` | Port |
 | `WP_SOURCE` | `simulator` | Wurfquelle. `darts-caller` ist noch nicht gebaut und bricht den Start ab |
 | `WP_SEED_PLAYERS` | `1` | Demo-Spieler anlegen, wenn die Liste leer ist (nur Simulator) |
+| `WP_DATA_DIR` | `%APPDATA%\WillyPally` bzw. `~/.local/share/willy-pally` | Datenordner außerhalb des Programmordners (PLAN §6); bisher nur `sounds/` genutzt |
 | `WP_WEB_DIR` | `apps/web/dist` | Ordner mit der gebauten Oberfläche; liegt er vor, liefert der Server sie unter `/` aus |
 
 Kontrolle: `http://127.0.0.1:4410/api/health` liefert `{"ok":true}`, `http://127.0.0.1:4410/api/state` den kompletten Stand.
@@ -76,6 +77,7 @@ Fehlercodes: `not-ready`, `no-match`, `match-over`, `nothing-to-undo`, `unknown-
 `GET /api/health`, `GET /api/state`, `GET /api/players`, `POST /api/players` (`name`, `callName?`, `color?`),
 `PATCH /api/players/:id`, `POST /api/players/:id/archive`, `POST /api/players/:id/unarchive`.
 Spieler werden nie gelöscht, nur archiviert.
+`GET /api/sounds` listet die Sound-Packs (Ordner mit `manifest.json` im Datenordner `sounds/`), `GET /sounds/<Pack>/<Datei>` liefert deren Dateien.
 
 ## Noch nicht enthalten (Rest von Phase 2)
 

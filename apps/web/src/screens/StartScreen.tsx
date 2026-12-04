@@ -2,7 +2,7 @@ import type { X01Config } from '@willy-pally/engine';
 import type { Snapshot } from '@willy-pally/protocol';
 import { useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
-import { ConnectionStatus } from '../components/ConnectionStatus';
+import { HeaderTools } from '../components/HeaderTools';
 import { SimulatorPanel } from '../components/SimulatorPanel';
 import ui from '../components/ui.module.css';
 import { useSettings } from '../lib/settings';
@@ -117,7 +117,7 @@ export function StartScreen({ snapshot, onStarted }: StartScreenProps) {
     <div className={styles.screen}>
       <header className={styles.header}>
         <h1 className={styles.wordmark}>Willy Pally</h1>
-        <ConnectionStatus />
+        <HeaderTools />
       </header>
 
       <main className={styles.content}>

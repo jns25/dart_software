@@ -1,3 +1,5 @@
+import { homedir } from 'node:os';
+import { join } from 'node:path';
 import { z } from 'zod';
 
 const envSchema = z.object({
@@ -28,4 +30,19 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     source: parsed.WP_SOURCE,
     seedPlayers: parsed.WP_SEED_PLAYERS,
   };
+}
+
+/**
+ * Where Willy Pally keeps its data (PLAN.md §6): outside the program folder so updates never touch it.
+ * `WP_DATA_DIR` overrides the platform default (%APPDATA%\WillyPally or ~/.local/share/willy-pally).
+ */
+export function defaultDataDir(
+  env: Record<string, string | undefined> = process.env,
+  platform: NodeJS.Platform = process.platform,
+  home: string = homedir(),
+): string {
+  if (env.WP_DATA_DIR) return env.WP_DATA_DIR;
+  if (platform === 'win32')
+    return join(env.APPDATA ?? join(home, 'AppData', 'Roaming'), 'WillyPally');
+  return join(env.XDG_DATA_HOME ?? join(home, '.local', 'share'), 'willy-pally');
 }

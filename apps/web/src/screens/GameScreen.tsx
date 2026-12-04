@@ -5,7 +5,7 @@ import { ActivePlayer } from '../components/ActivePlayer';
 import { Board } from '../components/Board';
 import type { BoardDart } from '../components/Board';
 import { CheckoutBar } from '../components/CheckoutBar';
-import { ConnectionStatus } from '../components/ConnectionStatus';
+import { HeaderTools } from '../components/HeaderTools';
 import { ConfirmDialog, LegEndDialog, MatchEndDialog } from '../components/Dialogs';
 import { PlayerList } from '../components/PlayerList';
 import { SegmentPicker } from '../components/SegmentPicker';
@@ -104,7 +104,7 @@ export function GameScreen({ snapshot, match, onLeave }: GameScreenProps) {
       <header className={styles.header}>
         <span className={styles.wordmark}>Willy Pally</span>
         <CheckoutBar display={playing ? match.checkout : null} />
-        <ConnectionStatus />
+        <HeaderTools />
       </header>
 
       {connection.level !== 'green' && playing && (

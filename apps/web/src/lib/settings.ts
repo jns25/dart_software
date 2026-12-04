@@ -13,6 +13,12 @@ export interface Settings {
   /** Player ids of the last match in throwing order. */
   lastLineup: string[];
   simulatorOpen: boolean;
+  /** All sound off. */
+  soundMuted: boolean;
+  /** Volume of the effects, 0 to 1. */
+  effectsVolume: number;
+  /** Folder name of the sound pack; `standard` is the built-in one. */
+  soundPack: string;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -22,6 +28,9 @@ export const DEFAULT_SETTINGS: Settings = {
   lastConfig: x01ConfigSchema.parse({}),
   lastLineup: [],
   simulatorOpen: true,
+  soundMuted: false,
+  effectsVolume: 0.8,
+  soundPack: 'standard',
 };
 
 /** Merges stored values key by key: unknown keys stay out, missing ones get the default. */
@@ -43,6 +52,17 @@ export function mergeSettings(raw: unknown): Settings {
       ? stored.lastLineup.filter((id): id is string => typeof id === 'string')
       : [],
     simulatorOpen: typeof stored.simulatorOpen === 'boolean' ? stored.simulatorOpen : true,
+    soundMuted: typeof stored.soundMuted === 'boolean' ? stored.soundMuted : false,
+    effectsVolume:
+      typeof stored.effectsVolume === 'number' &&
+      stored.effectsVolume >= 0 &&
+      stored.effectsVolume <= 1
+        ? stored.effectsVolume
+        : DEFAULT_SETTINGS.effectsVolume,
+    soundPack:
+      typeof stored.soundPack === 'string' && stored.soundPack.length > 0
+        ? stored.soundPack
+        : DEFAULT_SETTINGS.soundPack,
   };
 }
 
@@ -62,8 +82,18 @@ export const useSettings = create<SettingsStore>((set, get) => ({
   ...load(),
   update(patch) {
     set(patch);
-    const { markColor, theme, scale, lastConfig, lastLineup, simulatorOpen } = get();
-    const values: Settings = { markColor, theme, scale, lastConfig, lastLineup, simulatorOpen };
+    const state = get();
+    const values: Settings = {
+      markColor: state.markColor,
+      theme: state.theme,
+      scale: state.scale,
+      lastConfig: state.lastConfig,
+      lastLineup: state.lastLineup,
+      simulatorOpen: state.simulatorOpen,
+      soundMuted: state.soundMuted,
+      effectsVolume: state.effectsVolume,
+      soundPack: state.soundPack,
+    };
     try {
       localStorage.setItem(KEY, JSON.stringify(values));
     } catch {

@@ -1,20 +1,23 @@
 import { useCallback, useEffect, useState } from 'react';
+import { SoundPlayer } from './audio/SoundPlayer';
 import { Toasts } from './components/Toasts';
 import { GameScreen } from './screens/GameScreen';
+import { SettingsScreen } from './screens/SettingsScreen';
 import { StartScreen } from './screens/StartScreen';
 import { useSettings } from './lib/settings';
 import { useApp } from './lib/socket';
 
-type View = 'start' | 'game';
+type View = 'start' | 'game' | 'settings';
 
 function readHash(): View | null {
   if (window.location.hash === '#/spiel') return 'game';
+  if (window.location.hash === '#/einstellungen') return 'settings';
   if (window.location.hash === '#/') return 'start';
   return null;
 }
 
 function go(view: View): void {
-  window.location.hash = view === 'game' ? '#/spiel' : '#/';
+  window.location.hash = { game: '#/spiel', settings: '#/einstellungen', start: '#/' }[view];
 }
 
 /** Tiny hash router plus the global look settings (mark colour, theme, text size). */
@@ -48,6 +51,7 @@ export function App() {
   useEffect(() => {
     if (decided || !snapshot) return;
     setDecided(true);
+    if (readHash() === 'settings') return;
     if (running) go('game');
     else go('start');
   }, [decided, snapshot, running]);
@@ -55,11 +59,16 @@ export function App() {
   const leave = useCallback(() => go('start'), []);
   const started = useCallback(() => go('game'), []);
 
+  const back = useCallback(() => go(running ? 'game' : 'start'), [running]);
+
   const showGame = match !== null && match.state.phase !== 'aborted' && hashView === 'game';
 
   return (
     <>
-      {showGame ? (
+      <SoundPlayer />
+      {hashView === 'settings' ? (
+        <SettingsScreen onBack={back} />
+      ) : showGame ? (
         <GameScreen snapshot={snapshot!} match={match} onLeave={leave} />
       ) : (
         <StartScreen snapshot={snapshot} onStarted={started} />

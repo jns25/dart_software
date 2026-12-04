@@ -42,10 +42,52 @@ Nur sichtbar, wenn der Server mit `WP_SOURCE=simulator` läuft: Dart tippen (`T2
 `Miss`), Zufallswurf, drei Darts mit Ziehen, „Board geleert“, Darts nach 2,5 s automatisch ziehen (standardmäßig an, wie bei Autodarts), automatisches Spielen, Verbindungsabbruch
 vortäuschen, Streuung. Ersetzt die Kameras bei der Entwicklung.
 
+## Ton
+
+Der Browser spielt die Effekte (`src/audio/`). Er darf erst nach dem ersten Klick oder Tastendruck Ton
+machen; davor bleibt es still.
+
+| Ereignis | Wann |
+|---|---|
+| Single, Double, Triple, 25, Bull, Daneben | bei jedem neuen Dart (Rückgängig und Korrekturen bleiben still) |
+| 100+, 140+, 180 | am Ende der Aufnahme |
+| Überworfen | bei Bust |
+| Checkout | beim Ausmachen |
+| Leg gewonnen / Spiel gewonnen | kurz nach dem Checkout (bei Spielende nur „Spiel gewonnen“) |
+| Spielerwechsel | beim Ziehen der Darts bzw. „Nächster Spieler“ |
+
+Beim ersten Stand eines Spiels (Laden, Reload, neues Spiel) ist es still, damit nichts Altes abgespielt wird.
+Die Ableitung steht in `src/audio/cues.ts` und ist unit-getestet.
+
+**Standard-Pack:** alle 14 Klänge werden mit der Web Audio API synthetisiert (`src/audio/synth.ts`), es sind
+keine Dateien nötig. Ein E2E-Test rendert jeden Klang offline und prüft Pegel (nicht zu leise, nicht übersteuert)
+und Länge.
+
+**Eigene Sound-Packs:** Ordner `<Datenordner>/sounds/<Name>/` mit einer `manifest.json`. Der Datenordner ist
+`%APPDATA%\WillyPally` (Windows) bzw. `~/.local/share/willy-pally`, überschreibbar mit `WP_DATA_DIR`.
+
+```json
+{
+  "name": "Mein Pack",
+  "events": {
+    "oneEighty": ["180a.mp3", "180b.mp3"],
+    "hitTriple": ["triple.wav"]
+  }
+}
+```
+
+Mehrere Dateien pro Ereignis: es wird zufällig eine gewählt. Ereignisse, die das Pack nicht nennt, spielen mit
+dem Standard-Klang. Die Namen: `hitSingle`, `hitDouble`, `hitTriple`, `hitOuterBull`, `hitBull`, `miss`, `bust`,
+`ton`, `ton40`, `oneEighty`, `checkout`, `legWon`, `matchWon`, `nextPlayer`. Ausgewählt wird das Pack unter
+Einstellungen → Ton; dort lassen sich auch alle Klänge anhören.
+
+Noch offen aus PLAN §3.8/§3.9: Sprecher (Ansagen, Piper), Lautstärke für Sprecher und Musik, Ducking
+(die Weiche `AudioManager.duck` ist da), Einlaufsound pro Spieler.
+
 ## Entscheidungen
 
 - Querformat (Monitor/TV) ist die Hauptansicht; im Hochformat stapeln sich die Bereiche.
-- Gelb (`--mark`) markiert den letzten Treffer und ist als Einstellung angelegt (eine Einstellungsseite folgt); Rot nur für
+- Gelb (`--mark`) markiert den letzten Treffer und ist unter Einstellungen wählbar; Rot nur für
   Überworfen/Fehler, Grün nur für Checkout und Verbindung.
 - Bewegung nur als Antwort auf eine Aktion (Treffer-Puls ≤ 300 ms), `prefers-reduced-motion` wird beachtet.
-- Einstellungen (Markierfarbe, Theme, Textgröße, letzte Aufstellung) stehen im `localStorage`; die Oberfläche dafür fehlt noch, nur die letzte Aufstellung und Spielart werden schon gemerkt.
+- Einstellungen (Markierfarbe, Farbschema, Textgröße, Ton, letzte Aufstellung und Spielart) stehen im `localStorage` des Browsers; die Seite dafür ist unter `#/einstellungen` (Link „Einstellungen“ in der Kopfzeile). Nicht dabei: Markierungsstil, Marker an/aus, Spiel- und Verbindungs-Einstellungen, Daten/Backup.

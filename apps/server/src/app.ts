@@ -1,4 +1,5 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
 import fastifyStatic from '@fastify/static';
 import Fastify from 'fastify';
 import type { FastifyInstance } from 'fastify';
@@ -23,6 +24,8 @@ export interface AppOptions {
   heartbeatMs?: number;
   /** Folder with the built web app; served at `/` when it exists. */
   webDir?: string;
+  /** Folder with sound packs (`<pack>/manifest.json` plus audio files); served at `/sounds/`. */
+  soundsDir?: string;
 }
 
 export interface App {
@@ -69,6 +72,25 @@ export async function buildApp(options: AppOptions): Promise<App> {
   if (options.webDir && existsSync(options.webDir)) {
     await fastify.register(fastifyStatic, { root: options.webDir });
   }
+
+  const soundsDir = options.soundsDir;
+  if (soundsDir && existsSync(soundsDir)) {
+    await fastify.register(fastifyStatic, {
+      root: soundsDir,
+      prefix: '/sounds/',
+      decorateReply: false,
+    });
+  }
+  // Names of the packs that can be chosen in the settings (the built-in one is not listed).
+  fastify.get('/api/sounds', async () => {
+    if (!soundsDir || !existsSync(soundsDir)) return [];
+    return readdirSync(soundsDir, { withFileTypes: true })
+      .filter(
+        (entry) => entry.isDirectory() && existsSync(join(soundsDir, entry.name, 'manifest.json')),
+      )
+      .map((entry) => entry.name)
+      .sort((a, b) => a.localeCompare(b, 'de'));
+  });
 
   fastify.get('/api/health', async () => ({ ok: true }));
   fastify.get('/api/state', async () => service.snapshot());

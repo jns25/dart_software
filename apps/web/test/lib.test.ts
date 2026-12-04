@@ -157,3 +157,14 @@ describe('socketUrl', () => {
     expect(socketUrl({ protocol: 'https:', host: 'darts.local' })).toBe('wss://darts.local/ws');
   });
 });
+
+describe('Ton-Einstellungen', () => {
+  it('nimmt gültige Werte und ersetzt ungültige durch den Standard', () => {
+    const merged = mergeSettings({ soundMuted: true, effectsVolume: 0.3, soundPack: 'Retro' });
+    expect(merged).toMatchObject({ soundMuted: true, effectsVolume: 0.3, soundPack: 'Retro' });
+    const broken = mergeSettings({ soundMuted: 'ja', effectsVolume: 7, soundPack: '' });
+    expect(broken.soundMuted).toBe(false);
+    expect(broken.effectsVolume).toBe(DEFAULT_SETTINGS.effectsVolume);
+    expect(broken.soundPack).toBe('standard');
+  });
+});
