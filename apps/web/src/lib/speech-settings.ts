@@ -2,23 +2,22 @@ import { z } from 'zod';
 
 /** Default wording; `{name}`, `{rest}` and `{punkte}` are replaced (numbers as German words). */
 export const DEFAULT_TEMPLATES = {
+  /** When a player's turn begins: name and the total still needed. */
   rest: '{name}, du brauchst {rest}.',
   bust: 'Überworfen!',
   legWon: 'Spiel, {name}!',
   setWon: 'Leg und Satz, {name}!',
   matchWon: 'Leg und Match, {name}!',
-  next: '{name}, du bist dran.',
 } as const;
 
 export type TemplateKey = keyof typeof DEFAULT_TEMPLATES;
 
 export const TEMPLATE_LABELS: Record<TemplateKey, string> = {
-  rest: 'Rest nach der Aufnahme',
+  rest: 'Wenn ein Spieler dran kommt',
   bust: 'Überworfen',
   legWon: 'Leg gewonnen',
   setWon: 'Satz gewonnen',
   matchWon: 'Spiel gewonnen',
-  next: 'Nächster Spieler',
 };
 
 const flag = (fallback: boolean) => z.boolean().catch(fallback);
@@ -39,10 +38,9 @@ export const speechSettingsSchema = z.object({
       rest: flag(true),
       bust: flag(true),
       result: flag(true),
-      next: flag(false),
       darts: flag(false),
     })
-    .catch({ score: true, rest: true, bust: true, result: true, next: false, darts: false }),
+    .catch({ score: true, rest: true, bust: true, result: true, darts: false }),
   templates: z
     .object({
       rest: text(DEFAULT_TEMPLATES.rest),
@@ -50,7 +48,6 @@ export const speechSettingsSchema = z.object({
       legWon: text(DEFAULT_TEMPLATES.legWon),
       setWon: text(DEFAULT_TEMPLATES.setWon),
       matchWon: text(DEFAULT_TEMPLATES.matchWon),
-      next: text(DEFAULT_TEMPLATES.next),
     })
     .catch({ ...DEFAULT_TEMPLATES }),
 });
@@ -60,10 +57,9 @@ export type SayKey = keyof SpeechSettings['say'];
 
 export const SAY_LABELS: Record<SayKey, string> = {
   score: 'Geworfene Punkte der Aufnahme',
-  rest: 'Rest nach der Aufnahme',
+  rest: 'Wenn ein Spieler dran kommt',
   bust: 'Überworfen',
   result: 'Leg, Satz und Spiel gewonnen',
-  next: 'Wer als Nächstes dran ist',
   darts: 'Jeden einzelnen Dart („Triple zwanzig“)',
 };
 

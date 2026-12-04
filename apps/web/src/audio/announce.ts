@@ -55,12 +55,23 @@ export function nextAnnouncements(
   match: MatchSnapshot,
   context: AnnounceContext,
 ): string[] {
-  if (!previous || previous.matchId !== match.id || !context.speech.enabled) return [];
+  if (!context.speech.enabled) return [];
   const { say, templates } = context.speech;
   const { state } = match;
   const lines: string[] = [];
   const nameOf = (id: string): string =>
     context.names.get(id) ?? state.players.find((p) => p.id === id)?.name ?? id;
+  const restOf = (id: string): number => state.legPlayers[id]?.remaining ?? state.config.startScore;
+  const callUp = (id: string): string =>
+    fillTemplate(templates.rest, { name: nameOf(id), rest: restOf(id) });
+
+  // A match that was just created: the first player is called up. Any other first state (page
+  // load, reload, another match) stays silent, so a refresh never repeats old announcements.
+  if (!previous || previous.matchId !== match.id) {
+    return match.eventCount === 1 && say.rest && state.phase === 'throwing'
+      ? [callUp(state.activePlayerId)]
+      : [];
+  }
 
   if (say.darts) {
     const fresh: DartRecord[] = state.turns
@@ -79,17 +90,11 @@ export function nextAnnouncements(
     if (derived.type === 'TurnEnded') {
       const turn = state.turns[derived.turnIndex];
       if (!turn || derived.reason === 'checkout') continue;
-      const name = nameOf(turn.playerId);
+      // The turn is over: only what was thrown, nothing about what is still needed.
       if (derived.reason === 'bust') {
-        if (say.bust) lines.push(fillTemplate(templates.bust, { name }));
-        if (say.rest) {
-          lines.push(fillTemplate(templates.rest, { name, rest: turn.startRemaining }));
-        }
-      } else {
-        if (say.score) lines.push(scoreLine(turn.scored));
-        if (say.rest && turn.endRemaining > 0) {
-          lines.push(fillTemplate(templates.rest, { name, rest: turn.endRemaining }));
-        }
+        if (say.bust) lines.push(fillTemplate(templates.bust, { name: nameOf(turn.playerId) }));
+      } else if (say.score) {
+        lines.push(scoreLine(turn.scored));
       }
     } else if (derived.type === 'LegWon') {
       legWon = true;
@@ -115,8 +120,9 @@ export function nextAnnouncements(
   }
 
   const opened = state.turns.length > previous.turnCount;
-  if (!resultTemplate && opened && state.phase !== 'finished' && say.next) {
-    lines.push(fillTemplate(templates.next, { name: nameOf(state.activePlayerId) }));
+  // Someone's turn begins: their name and what they still need in total.
+  if (!resultTemplate && opened && state.phase !== 'finished' && say.rest) {
+    lines.push(callUp(state.activePlayerId));
   }
   return lines;
 }

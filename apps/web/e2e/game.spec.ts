@@ -196,14 +196,21 @@ test('Der Sprecher sagt Punkte und Rest an, aber nichts beim Rückgängig', asyn
   await throwDart(page, 'T20');
   await throwDart(page, 'T20');
   await throwDart(page, 'T20');
+  await expect.poll(spoken).toEqual(['Jonas, du brauchst fünfhunderteins.', 'Hundertachtzig!']);
+  // Takeout: now Lisa is up, with her name and the total she needs.
+  await page.getByRole('button', { name: 'Board geleert' }).click();
   await expect
     .poll(spoken)
-    .toEqual(['Hundertachtzig!', 'Jonas, du brauchst dreihunderteinundzwanzig.']);
-
+    .toEqual([
+      'Jonas, du brauchst fünfhunderteins.',
+      'Hundertachtzig!',
+      'Lisa, du brauchst fünfhunderteins.',
+    ]);
   await page.getByRole('button', { name: 'Rückgängig' }).click();
-  await expect(page.getByTestId('active-remaining')).toHaveText('381');
+  await expect(page.getByTestId('active-name')).toHaveText('Jonas');
+  await expect(page.getByTestId('active-remaining')).toHaveText('321');
   await page.waitForTimeout(300);
-  expect(await spoken()).toHaveLength(2);
+  expect(await spoken()).toHaveLength(3);
 });
 
 test('Sprecher-Einstellungen: Stimme, Probe und eigener Wortlaut', async ({ page }) => {
@@ -213,16 +220,12 @@ test('Sprecher-Einstellungen: Stimme, Probe und eigener Wortlaut', async ({ page
 
   await expect(page.getByRole('option', { name: /Test Deutsch/ })).toHaveCount(2); // automatisch + Stimme
   await page.getByRole('button', { name: 'Probe sprechen' }).click();
-  await expect
-    .poll(spoken)
-    .toEqual(['Hundertachtzig!', 'Jonas, du brauchst hunderteinundvierzig.']);
+  await expect.poll(spoken).toEqual(['Hundertachtzig!', 'Lisa, du brauchst hunderteinundvierzig.']);
 
-  const rest = page.getByLabel('Rest nach der Aufnahme').last();
+  const rest = page.getByLabel('Wenn ein Spieler dran kommt').last();
   await rest.fill('{name} hat noch {rest}');
   await page.getByRole('button', { name: 'Probe sprechen' }).click();
-  await expect
-    .poll(async () => (await spoken()).at(-1))
-    .toBe('Jonas hat noch hunderteinundvierzig');
+  await expect.poll(async () => (await spoken()).at(-1)).toBe('Lisa hat noch hunderteinundvierzig');
 
   await page.getByRole('button', { name: 'Wortlaut zurücksetzen' }).click();
   await expect(rest).toHaveValue('{name}, du brauchst {rest}.');

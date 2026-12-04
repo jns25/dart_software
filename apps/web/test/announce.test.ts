@@ -54,35 +54,61 @@ describe('dartSpoken', () => {
 });
 
 describe('nextAnnouncements', () => {
-  it('sagt Punkte und Rest nach der Aufnahme mit dem Aussprachenamen', () => {
+  it('sagt nach drei Darts nur die Summe, dann beim nächsten Spieler Name und Rest', () => {
     const log = new Log();
-    const tracker = start(log);
+    let tracker = start(log);
     log.darts('T20', 'T20', 'T20');
-    expect(sayAfter(log, tracker).lines).toEqual([
-      'Hundertachtzig!',
-      'Jonas, du brauchst dreihunderteinundzwanzig.',
-    ]);
+    const sum = sayAfter(log, tracker);
+    expect(sum.lines).toEqual(['Hundertachtzig!']);
+    tracker = sum.tracker;
+    log.clear();
+    expect(sayAfter(log, tracker).lines).toEqual(['Lisa, du brauchst fünfhunderteins.']);
+  });
+
+  it('sagt den Rest des Spielers, der dran kommt, mit dem Aussprachenamen', () => {
+    const log = new Log();
+    let tracker = start(log);
+    log.darts('T20', 'T20', 'T20');
+    tracker = sayAfter(log, tracker).tracker;
+    log.clear();
+    tracker = sayAfter(log, tracker).tracker;
+    log.darts('S20', 'S5', 'S1');
+    log.clear();
+    const lines = sayAfter(log, tracker).lines;
+    expect(lines).toEqual(['Sechsundzwanzig.', 'Jonas, du brauchst dreihunderteinundzwanzig.']);
   });
 
   it('setzt kleine Punktzahlen mit Punkt statt Ausrufezeichen', () => {
     const log = new Log();
     const tracker = start(log);
     log.darts('S20', 'S5', 'S1');
-    expect(sayAfter(log, tracker).lines[0]).toBe('Sechsundzwanzig.');
+    expect(sayAfter(log, tracker).lines).toEqual(['Sechsundzwanzig.']);
   });
 
   it('sagt auch Null an', () => {
     const log = new Log();
     const tracker = start(log);
     log.darts('Miss', 'Miss', 'Miss');
-    expect(sayAfter(log, tracker).lines[0]).toBe('Null.');
+    expect(sayAfter(log, tracker).lines).toEqual(['Null.']);
   });
 
-  it('sagt bei Bust „Überworfen“ und den unveränderten Rest', () => {
+  it('sagt bei Bust nur „Überworfen“, den Rest erst beim nächsten Spieler', () => {
     const log = new Log(2, { startScore: 40 });
-    const tracker = start(log);
+    let tracker = start(log);
     log.dart('T20');
-    expect(sayAfter(log, tracker).lines).toEqual(['Überworfen!', 'Jonas, du brauchst vierzig.']);
+    const bust = sayAfter(log, tracker);
+    expect(bust.lines).toEqual(['Überworfen!']);
+    tracker = bust.tracker;
+    log.clear();
+    expect(sayAfter(log, tracker).lines).toEqual(['Lisa, du brauchst vierzig.']);
+  });
+
+  it('ruft bei einem frisch angelegten Spiel den ersten Spieler auf', () => {
+    const log = new Log();
+    expect(sayAfter(log, null).lines).toEqual(['Jonas, du brauchst fünfhunderteins.']);
+    expect(sayAfter(log, { ...start(log), matchId: 'anderes' }).lines).toEqual([
+      'Jonas, du brauchst fünfhunderteins.',
+    ]);
   });
 
   it('sagt beim Checkout keine Punkte, sondern das Ergebnis', () => {
@@ -92,22 +118,15 @@ describe('nextAnnouncements', () => {
     expect(sayAfter(log, tracker).lines).toEqual(['Leg und Match, Jonas!']);
   });
 
-  it('unterscheidet Leg und Spiel', () => {
+  it('unterscheidet Leg und Spiel und ruft danach den Anwurf des nächsten Legs auf', () => {
     const log = new Log(2, { startScore: 40, legsToWin: 2 });
-    const tracker = start(log);
-    log.dart('D20');
-    expect(sayAfter(log, tracker).lines).toEqual(['Spiel, Jonas!']);
-  });
-
-  it('sagt den nächsten Spieler nur, wenn es eingeschaltet ist', () => {
-    const log = new Log();
     let tracker = start(log);
-    log.darts('S1', 'S2', 'S3');
-    tracker = sayAfter(log, tracker).tracker;
+    log.dart('D20');
+    const won = sayAfter(log, tracker);
+    expect(won.lines).toEqual(['Spiel, Jonas!']);
+    tracker = won.tracker;
     log.clear();
-    expect(sayAfter(log, tracker).lines).toEqual([]);
-    const on = context({ say: { ...DEFAULT_SPEECH.say, next: true } });
-    expect(sayAfter(log, tracker, on).lines).toEqual(['Lisa, du bist dran.']);
+    expect(sayAfter(log, tracker).lines).toEqual(['Jonas, du brauchst vierzig.']);
   });
 
   it('sagt einzelne Darts, wenn gewünscht', () => {
@@ -120,25 +139,31 @@ describe('nextAnnouncements', () => {
 
   it('beachtet die einzelnen Schalter und den Hauptschalter', () => {
     const log = new Log();
-    const tracker = start(log);
+    let tracker = start(log);
     log.darts('T20', 'T20', 'T20');
+    const noScore = context({ say: { ...DEFAULT_SPEECH.say, score: false } });
+    expect(sayAfter(log, tracker, noScore).lines).toEqual([]);
+    tracker = sayAfter(log, tracker).tracker;
+    log.clear();
     const noRest = context({ say: { ...DEFAULT_SPEECH.say, rest: false } });
-    expect(sayAfter(log, tracker, noRest).lines).toEqual(['Hundertachtzig!']);
+    expect(sayAfter(log, tracker, noRest).lines).toEqual([]);
     const off = context({ enabled: false });
     expect(sayAfter(log, tracker, off).lines).toEqual([]);
   });
 
   it('nutzt eigene Vorlagen', () => {
     const log = new Log();
-    const tracker = start(log);
+    let tracker = start(log);
     log.darts('S1', 'S1', 'S1');
+    tracker = sayAfter(log, tracker).tracker;
+    log.clear();
     const ctx = context({
       templates: { ...DEFAULT_SPEECH.templates, rest: '{name} hat noch {rest}' },
     });
-    expect(sayAfter(log, tracker, ctx).lines[1]).toBe('Jonas hat noch vierhundertachtundneunzig');
+    expect(sayAfter(log, tracker, ctx).lines).toEqual(['Lisa hat noch fünfhunderteins']);
   });
 
-  it('bleibt beim Laden, bei neuem Spiel und bei Rückgängig still', () => {
+  it('bleibt beim Laden eines laufenden Spiels und bei Rückgängig still', () => {
     const log = new Log().darts('T20', 'T20', 'T20');
     expect(sayAfter(log, null).lines).toEqual([]);
     const tracker = start(log);
@@ -149,10 +174,12 @@ describe('nextAnnouncements', () => {
 
   it('fällt ohne Aussprachenamen auf den Spielernamen zurück', () => {
     const log = new Log();
-    const tracker = start(log);
+    let tracker = start(log);
     log.darts('S1', 'S1', 'S1');
+    tracker = sayAfter(log, tracker).tracker;
+    log.clear();
     const lines = sayAfter(log, tracker, { names: new Map(), speech: DEFAULT_SPEECH }).lines;
-    expect(lines[1]).toBe('S1, du brauchst vierhundertachtundneunzig.');
+    expect(lines[0]).toBe('S2, du brauchst fünfhunderteins.');
   });
 });
 
@@ -162,7 +189,6 @@ describe('Sprecher-Einstellungen', () => {
     expect(DEFAULT_SPEECH.say).toMatchObject({
       score: true,
       rest: true,
-      next: false,
       darts: false,
     });
   });

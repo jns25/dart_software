@@ -90,18 +90,17 @@ Auswahl mit Hinweis und werden bei „Automatisch“ nur als letzte Wahl genomme
 
 | Ansage | Beispiel | Standard |
 |---|---|---|
-| Punkte der Aufnahme | „Hundertachtzig!“, „Sechsundzwanzig.“ | an |
-| Rest nach der Aufnahme | „Jonas, du brauchst zweiunddreißig.“ | an |
-| Überworfen | „Überworfen!“ und der unveränderte Rest | an |
+| Summe der Aufnahme, sobald der dritte Dart gefallen ist | „Hundertachtzig!“, „Sechsundzwanzig.“ (nur die Summe, nie der Rest) | an |
+| Name und Rest, wenn ein Spieler dran kommt (auch beim Spielstart und im nächsten Leg) | „Jonas, du brauchst zweiunddreißig.“ | an |
+| Überworfen | „Überworfen!“ | an |
 | Leg, Satz, Spiel gewonnen | „Spiel, Jonas!“ / „Leg und Match, Jonas!“ | an |
-| Wer als Nächstes dran ist | „Lisa, du bist dran.“ | aus |
 | Jeder einzelne Dart | „Triple zwanzig“ | aus |
 
 Wortlaut, Stimme, Lautstärke und Tempo stehen unter Einstellungen → Sprecher; Platzhalter sind `{name}` und
 `{rest}`, Zahlen werden im Code in Wörter umgewandelt (`zahlZuWort` aus der Engine). Der Name wird so gesprochen,
 wie er beim Spieler als Aussprachename steht (`callName`). Während der Sprecher redet, werden die Effekte
 leiser (Ducking); Sätze überlappen nie, bei mehr als sechs wartenden werden die ältesten verworfen. Ton stumm
-schaltet auch den Sprecher. Bei Laden, neuem Spiel, Rückgängig und Korrekturen wird nichts angesagt.
+schaltet auch den Sprecher. Beim Laden eines laufenden Spiels, bei Rückgängig und bei Korrekturen wird nichts angesagt; ein frisch angelegtes Spiel ruft den ersten Spieler auf.
 
 **Noch nicht gebaut:** Piper mit der Stimme Thorsten und der Cache auf dem Server (PLAN §3.9, bessere
 Qualität und feste Antwortzeit), eine Oberfläche für den Aussprachenamen pro Spieler, Einlaufsound pro Spieler,

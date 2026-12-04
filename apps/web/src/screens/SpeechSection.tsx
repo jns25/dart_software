@@ -29,7 +29,7 @@ export function SpeechSection() {
     audio.unlock();
     announcer.cancel();
     announcer.say(
-      ['Hundertachtzig!', fillTemplate(speech.templates.rest, { name: 'Jonas', rest: 141 })],
+      ['Hundertachtzig!', fillTemplate(speech.templates.rest, { name: 'Lisa', rest: 141 })],
       speech,
     );
   }
