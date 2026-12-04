@@ -8,7 +8,13 @@ import { readSourceChoice, readStoredCredentials } from '../src/source-settings'
 import type { SocketLike } from '../src/sources/autodarts-cloud';
 import { testAutodartsConnection } from '../src/sources/autodarts-test';
 
-const config = { host: '127.0.0.1', port: 0, source: 'simulator', seedPlayers: false } as const;
+const config = {
+  host: '127.0.0.1',
+  port: 0,
+  source: 'simulator',
+  devData: false,
+  seedPlayers: false,
+} as const;
 const login = { email: 'a@b.de', password: 'geheim', boardId: 'board-1' };
 
 const dirs: string[] = [];

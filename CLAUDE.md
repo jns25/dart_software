@@ -38,4 +38,5 @@ Vollständige Spezifikation und Phasenplan: `docs/PLAN.md`. Aktueller Stand: `do
 - `pnpm dev` – Server + Web im Dev-Modus (Simulator-Adapter, wenn `WP_SOURCE=simulator`)
 - `pnpm test` / `pnpm test:e2e` / `pnpm lint` / `pnpm typecheck` / `pnpm build`
 - `pnpm verify` – alles zusammen (typecheck, lint, Tests mit Coverage, build); vor jedem Commit grün
+- `pnpm package` – baut das portable Windows-Paket `release/WillyPally-<Version>-win-x64.zip` (eigenes node.exe, kein Install nötig)
 - `pnpm start` – Produktionsstart, Server liefert gebautes Web unter http://localhost:4410

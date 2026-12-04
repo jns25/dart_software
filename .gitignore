@@ -16,3 +16,6 @@ data/
 # Playwright
 test-results/
 playwright-report/
+
+# Gebautes Paket
+release/

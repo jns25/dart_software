@@ -10,7 +10,8 @@ describe('loadConfig', () => {
     expect(loadConfig({})).toEqual({
       host: '127.0.0.1',
       port: 4410,
-      source: 'simulator',
+      source: 'autodarts',
+      devData: false,
       seedPlayers: true,
     });
   });
@@ -23,7 +24,13 @@ describe('loadConfig', () => {
         WP_SOURCE: 'autodarts',
         WP_SEED_PLAYERS: '0',
       }),
-    ).toEqual({ host: '0.0.0.0', port: 5000, source: 'autodarts', seedPlayers: false });
+    ).toEqual({
+      host: '0.0.0.0',
+      port: 5000,
+      source: 'autodarts',
+      devData: false,
+      seedPlayers: false,
+    });
   });
 
   it('lehnt unsinnige Werte ab', () => {

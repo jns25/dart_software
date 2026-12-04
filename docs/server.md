@@ -161,3 +161,13 @@ kommt einmal pro Takeout und nur, wenn vorher Darts gefallen sind. Unbekannte Na
 
 **Noch nicht geprüft:** Das Nachrichtenformat stammt aus dem Adapter, nicht von einem echten Board. Alle Rohnachrichten landen 14 Tage lang in
 `source_log`; am Board einmal ein Dummy-Spiel mitschneiden und `autodarts-messages.ts` gegen die echten Daten prüfen (Koordinaten werden noch nicht übernommen).
+
+## Portables Paket für Windows
+
+`pnpm package` baut `release/WillyPally-<Version>-win-x64.zip` (`scripts/package.mjs`): Oberfläche bauen, Server mit esbuild zu einer Datei bündeln,
+dazu `node.exe`, die Web-Dateien, die Migrationen und die native SQLite-Datei (`better-sqlite3`, win32-x64). Das Ergebnis läuft ohne Installation.
+`Willy Pally starten.bat` setzt `WP_WEB_DIR`, `WP_MIGRATIONS_DIR` und `WP_VERSION`, startet den Server und öffnet den Browser.
+Die Daten liegen wie sonst in `%APPDATA%\WillyPally` und überstehen ein Ersetzen des Programmordners.
+
+Ohne `WP_SOURCE` startet der Server mit Autodarts und nutzt `willy.db`. Nur `WP_SOURCE=simulator` (Entwicklung, E2E) nimmt `willy-simulator.db`.
+Das Paket ist nur auf Windows baubar und noch nicht signiert; SmartScreen kann bei der `.bat` nachfragen.

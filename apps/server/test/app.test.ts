@@ -79,7 +79,7 @@ async function newClient(): Promise<Client> {
 
 beforeEach(async () => {
   app = await buildApp({
-    config: { host: '127.0.0.1', port: 0, source: 'simulator', seedPlayers: true },
+    config: { host: '127.0.0.1', port: 0, source: 'simulator', devData: false, seedPlayers: true },
     logger: false,
     simulatorSeed: 7,
   });
@@ -296,7 +296,13 @@ describe('WebSocket – Robustheit', () => {
   it('trennt Clients, die auf Pings nicht antworten, und zählt Clients', async () => {
     await app.close();
     app = await buildApp({
-      config: { host: '127.0.0.1', port: 0, source: 'simulator', seedPlayers: false },
+      config: {
+        host: '127.0.0.1',
+        port: 0,
+        source: 'simulator',
+        devData: false,
+        seedPlayers: false,
+      },
       logger: false,
       heartbeatMs: 40,
     });
@@ -318,7 +324,13 @@ describe('WebSocket – Robustheit', () => {
 describe('Start', () => {
   it('startet mit Autodarts auch ohne Zugangsdaten und meldet, was fehlt', async () => {
     const app = await buildApp({
-      config: { host: '127.0.0.1', port: 0, source: 'autodarts', seedPlayers: false },
+      config: {
+        host: '127.0.0.1',
+        port: 0,
+        source: 'autodarts',
+        devData: false,
+        seedPlayers: false,
+      },
       logger: false,
     });
     await app.listen();
@@ -335,7 +347,13 @@ describe('gebaute Oberfläche', () => {
     const dir = mkdtempSync(join(tmpdir(), 'wp-web-'));
     writeFileSync(join(dir, 'index.html'), '<title>Willy Pally</title>');
     const web = await buildApp({
-      config: { host: '127.0.0.1', port: 0, source: 'simulator', seedPlayers: false },
+      config: {
+        host: '127.0.0.1',
+        port: 0,
+        source: 'simulator',
+        devData: false,
+        seedPlayers: false,
+      },
       logger: false,
       webDir: dir,
     });
@@ -353,7 +371,13 @@ describe('gebaute Oberfläche', () => {
 
   it('läuft auch ohne gebaute Oberfläche', async () => {
     const web = await buildApp({
-      config: { host: '127.0.0.1', port: 0, source: 'simulator', seedPlayers: false },
+      config: {
+        host: '127.0.0.1',
+        port: 0,
+        source: 'simulator',
+        devData: false,
+        seedPlayers: false,
+      },
       logger: false,
       webDir: join(tmpdir(), 'wp-gibt-es-nicht'),
     });
@@ -374,7 +398,13 @@ describe('Sound-Packs', () => {
     writeFileSync(join(dir, 'Retro', 'a.wav'), 'RIFF');
     mkdirSync(join(dir, 'Leer'));
     const web = await buildApp({
-      config: { host: '127.0.0.1', port: 0, source: 'simulator', seedPlayers: false },
+      config: {
+        host: '127.0.0.1',
+        port: 0,
+        source: 'simulator',
+        devData: false,
+        seedPlayers: false,
+      },
       logger: false,
       soundsDir: dir,
     });
@@ -393,7 +423,13 @@ describe('Sound-Packs', () => {
 
   it('meldet eine leere Liste, wenn es keinen Sound-Ordner gibt', async () => {
     const web = await buildApp({
-      config: { host: '127.0.0.1', port: 0, source: 'simulator', seedPlayers: false },
+      config: {
+        host: '127.0.0.1',
+        port: 0,
+        source: 'simulator',
+        devData: false,
+        seedPlayers: false,
+      },
       logger: false,
       soundsDir: join(tmpdir(), 'wp-sounds-gibt-es-nicht'),
     });

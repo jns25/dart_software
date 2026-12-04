@@ -17,12 +17,14 @@
     "verify": "pnpm typecheck && pnpm lint && pnpm test:coverage && pnpm build",
     "dev": "pnpm -r --parallel --if-present dev",
     "start": "pnpm --filter @willy-pally/server start",
-    "test:e2e": "pnpm --filter @willy-pally/web test:e2e"
+    "test:e2e": "pnpm --filter @willy-pally/web test:e2e",
+    "package": "node scripts/package.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/node": "^26.6.11",
     "@vitest/coverage-v8": "^5.1.2",
+    "esbuild": "^0.28.2",
     "eslint": "^10.16.0",
     "eslint-config-prettier": "^10.1.9",
     "prettier": "^3.10.2",

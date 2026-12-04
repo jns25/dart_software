@@ -18,7 +18,7 @@ const appVersion = (
 ).version;
 const storage = openStorage({
   dir: defaultDataDir(),
-  name: config.source === 'simulator' ? 'willy-simulator' : 'willy',
+  name: config.devData ? 'willy-simulator' : 'willy',
   migrationsDir: resolve(import.meta.dirname, '../migrations'),
   appVersion,
 });

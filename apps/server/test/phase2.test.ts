@@ -12,7 +12,13 @@ import { rebuildProjections } from '../src/db/projection';
 import { SourceLog, SOURCE_LOG_DAYS } from '../src/db/source-log';
 
 const REAL = resolve(import.meta.dirname, '../migrations');
-const config = { host: '127.0.0.1', port: 0, source: 'simulator', seedPlayers: true } as const;
+const config = {
+  host: '127.0.0.1',
+  port: 0,
+  source: 'simulator',
+  devData: false,
+  seedPlayers: true,
+} as const;
 
 let root: string;
 const apps: App[] = [];
