@@ -20,10 +20,10 @@ describe('loadConfig', () => {
       loadConfig({
         WP_HOST: '0.0.0.0',
         WP_PORT: '5000',
-        WP_SOURCE: 'darts-caller',
+        WP_SOURCE: 'autodarts',
         WP_SEED_PLAYERS: '0',
       }),
-    ).toEqual({ host: '0.0.0.0', port: 5000, source: 'darts-caller', seedPlayers: false });
+    ).toEqual({ host: '0.0.0.0', port: 5000, source: 'autodarts', seedPlayers: false });
   });
 
   it('lehnt unsinnige Werte ab', () => {

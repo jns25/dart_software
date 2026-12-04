@@ -28,3 +28,4 @@
 - `pnpm test:e2e` nutzt einen eigenen temporären Datenordner und berührt die echte Datenbank nicht.
 
 - Optik aufgewertet: Arena-Look (tiefes Blau, Dartscheiben-Ringe im Hintergrund, Glühen in der Spielerfarbe beim aktiven Spieler, Dart-Felder mit Einschlag-Animation, Zahl „tickt“ bei Änderung). Siegerbildschirm (`components/Victory.tsx`): Scheinwerferstrahlen, Pokal, Konfetti auf Canvas (`Confetti.tsx`, ohne Abhängigkeit, aus bei „weniger Bewegung“), Bilanz des Siegers mit Hochzählen, Platzierungen mit Medaillen. Beim Leg-Gewinn gibt es einen kurzen Konfetti-Schub.
+- Entscheidung: darts-caller entfällt. Die Wurfquelle `AutodartsCloudSource` (Login, Reconnect, Parser) ist gebaut und getestet, aber noch nicht am echten Board geprüft (Phase 0 bleibt: Mitschnitt in `source_log`, dann Parser abgleichen). Alle Hinweise auf darts-caller in `docs/PLAN.md` sind damit überholt.

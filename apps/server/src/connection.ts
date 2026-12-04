@@ -6,7 +6,7 @@ export type { ConnectionComponent, ConnectionLevel, ConnectionView };
 
 /**
  * Collapses the state of all throw sources into the traffic light of PLAN.md §3.1.
- * Board-Manager ping and the "no message for X minutes" rule follow with the darts-caller adapter.
+ * Board-Manager ping and the "no message for X minutes" rule follow with the Autodarts adapter.
  */
 export class ConnectionMonitor extends EventEmitter<{ change: [] }> {
   constructor(private readonly sources: readonly ThrowSource[]) {

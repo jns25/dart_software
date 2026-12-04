@@ -28,7 +28,7 @@ export interface SourceEvents {
 
 /** Anything that feeds darts into Willy Pally (PLAN.md §7). */
 export interface ThrowSource extends EventEmitter<SourceEvents> {
-  readonly kind: 'simulator' | 'darts-caller';
+  readonly kind: 'simulator' | 'autodarts';
   readonly label: string;
   start(): Promise<void>;
   stop(): Promise<void>;

@@ -316,13 +316,13 @@ describe('WebSocket – Robustheit', () => {
 });
 
 describe('Start', () => {
-  it('lehnt WP_SOURCE=darts-caller bisher ab', async () => {
+  it('verlangt für WP_SOURCE=autodarts die Zugangsdaten', async () => {
     await expect(
       buildApp({
-        config: { host: '127.0.0.1', port: 0, source: 'darts-caller', seedPlayers: false },
+        config: { host: '127.0.0.1', port: 0, source: 'autodarts', seedPlayers: false },
         logger: false,
       }),
-    ).rejects.toThrow(/noch nicht implementiert/);
+    ).rejects.toThrow(/Zugangsdaten/);
   });
 });
 

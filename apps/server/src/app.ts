@@ -24,6 +24,8 @@ import { MemoryEventStore } from './event-store';
 import type { EventStore } from './event-store';
 import { GameService } from './game-service';
 import { newPlayerSchema, playerPatchSchema, PlayerRegistry } from './players';
+import { AutodartsCloudSource } from './sources/autodarts-cloud';
+import type { AutodartsCredentials } from './sources/autodarts-cloud';
 import { SimulatorSource } from './sources/simulator';
 import type { ThrowSource } from './sources/types';
 import { attachWebSocket } from './ws';
@@ -45,6 +47,8 @@ export interface AppOptions {
   storage?: Storage;
   /** Version recorded with new matches. */
   appVersion?: string;
+  /** Login for `WP_SOURCE=autodarts`. */
+  credentials?: AutodartsCredentials;
 }
 
 export interface App {
@@ -67,18 +71,26 @@ export async function buildApp(options: AppOptions): Promise<App> {
   const { config } = options;
   const fastify = Fastify({ logger: options.logger ?? true });
 
+  const storage = options.storage;
+  // Raw messages of the throw source, for finding out what the board really sends.
+  const sourceLog = storage && !storage.readOnly ? new SourceLog(storage.db) : undefined;
+  sourceLog?.prune();
+
   let simulator: SimulatorSource | undefined;
   const sources: ThrowSource[] = [];
   if (config.source === 'simulator') {
     simulator = new SimulatorSource({ seed: options.simulatorSeed });
     sources.push(simulator);
   } else {
-    throw new Error(
-      'Die darts-caller-Anbindung ist noch nicht implementiert (Phase 0/2). Nutze WP_SOURCE=simulator.',
+    if (!options.credentials) throw new Error('Für WP_SOURCE=autodarts fehlen die Zugangsdaten.');
+    sources.push(
+      new AutodartsCloudSource({
+        credentials: options.credentials,
+        onRaw: (text) => sourceLog?.record('autodarts', text.slice(0, 4000)),
+      }),
     );
   }
 
-  const storage = options.storage;
   const players = storage
     ? new PlayerRegistry(undefined, undefined, new SqlitePlayerRepository(storage.db))
     : new PlayerRegistry();
@@ -98,8 +110,6 @@ export async function buildApp(options: AppOptions): Promise<App> {
   const templates: TemplateRepository = storage
     ? new SqliteTemplateRepository(storage.db)
     : new MemoryTemplateRepository();
-  const sourceLog = storage && !storage.readOnly ? new SourceLog(storage.db) : undefined;
-  sourceLog?.prune();
   const monitor = new ConnectionMonitor(sources);
   const service = new GameService({
     store,

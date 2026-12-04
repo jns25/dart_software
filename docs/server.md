@@ -16,7 +16,7 @@ pnpm start      # Server ohne Watch
 |---|---|---|
 | `WP_HOST` | `127.0.0.1` | Auf `0.0.0.0` setzen, um vom Handy/Tablet im LAN zuzugreifen |
 | `WP_PORT` | `4410` | Port |
-| `WP_SOURCE` | `simulator` | Wurfquelle. `darts-caller` ist noch nicht gebaut und bricht den Start ab |
+| `WP_SOURCE` | `simulator` | Wurfquelle: `simulator` oder `autodarts` (Autodarts-Cloud, siehe unten) |
 | `WP_SEED_PLAYERS` | `1` | Demo-Spieler anlegen, wenn die Liste leer ist (nur Simulator) |
 | `WP_DATA_DIR` | `%APPDATA%\WillyPally` bzw. `~/.local/share/willy-pally` | Datenordner außerhalb des Programmordners (PLAN §6); enthält `willy.db`, `willy-simulator.db`, `backups/` und `sounds/` |
 | `WP_WEB_DIR` | `apps/web/dist` | Ordner mit der gebauten Oberfläche; liegt er vor, liefert der Server sie unter `/` aus |
@@ -127,3 +127,25 @@ Die Datenbank liegt **außerhalb des Repos** im Datenordner (`WP_DATA_DIR`). Mit
 
 Zurückspielen einer Sicherung: Server beenden, die Datei statt `willy.db` in den Datenordner legen (die alten `-wal`/`-shm`-Dateien entfernen).
 In einer schreibgeschützten Datenbank sind Änderungen an Spielern, Einstellungen, Vorlagen und Import gesperrt (HTTP 409).
+
+## Wurfquelle Autodarts (ohne darts-caller)
+
+`WP_SOURCE=autodarts` verbindet sich selbst mit der Autodarts-Cloud (`src/sources/autodarts-cloud.ts`), darts-caller wird nicht gebraucht.
+Das Vorgehen folgt dem MIT-lizenzierten ioBroker-Adapter `inventwo/ioBroker.autodarts` (`lib/cloud.js`): Login mit E-Mail und Passwort
+(`api.autodarts.com/auth/v1/login`), Token-Erneuerung bei 80 % der Laufzeit, Ticket holen, WebSocket `play.ws.autodarts.com/ms/v0/subscribe`,
+dann die Themen `<Board-ID>.events`, `.state` und `.matches` abonnieren. Bei Verbindungsverlust gibt es neue Versuche nach 3, 6, 12 … bis 60 s.
+Ein Konto mit Zwei-Faktor-Anmeldung funktioniert so nicht.
+
+**Zugangsdaten:** Datei `autodarts.json` im Datenordner (oder die Variablen `WP_AUTODARTS_EMAIL`, `WP_AUTODARTS_PASSWORD`, `WP_AUTODARTS_BOARD_ID`):
+
+```json
+{ "email": "name@example.de", "password": "…", "boardId": "…" }
+```
+
+Die Board-ID steht auf play.autodarts.io unter „Meine Boards“. Die Datei liegt bewusst nicht in der Datenbank, Export und Sicherungen enthalten das Passwort also nicht.
+
+**Regeln im Code:** Nur die Segmente der Würfe zählen, jeder Dart wird einmal weitergegeben (Autodarts-Nummern werden ignoriert). „Board geleert“
+kommt einmal pro Takeout und nur, wenn vorher Darts gefallen sind. Unbekannte Nachrichten werden ignoriert.
+
+**Noch nicht geprüft:** Das Nachrichtenformat stammt aus dem Adapter, nicht von einem echten Board. Alle Rohnachrichten landen 14 Tage lang in
+`source_log`; am Board einmal ein Dummy-Spiel mitschneiden und `autodarts-messages.ts` gegen die echten Daten prüfen (Koordinaten werden noch nicht übernommen).

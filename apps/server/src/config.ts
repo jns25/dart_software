@@ -6,8 +6,8 @@ const envSchema = z.object({
   /** Interface to listen on. Localhost by default; set 0.0.0.0 to reach it from a phone/tablet. */
   WP_HOST: z.string().min(1).default('127.0.0.1'),
   WP_PORT: z.coerce.number().int().min(1).max(65535).default(4410),
-  /** Where darts come from. Only `simulator` exists so far. */
-  WP_SOURCE: z.enum(['simulator', 'darts-caller']).default('simulator'),
+  /** Where darts come from. `autodarts` reads the Autodarts cloud with the login from autodarts.json. */
+  WP_SOURCE: z.enum(['simulator', 'autodarts']).default('simulator'),
   /** Create a few demo players when the player list is empty (simulator mode only). */
   WP_SEED_PLAYERS: z
     .enum(['0', '1'])
@@ -18,7 +18,7 @@ const envSchema = z.object({
 export interface ServerConfig {
   host: string;
   port: number;
-  source: 'simulator' | 'darts-caller';
+  source: 'simulator' | 'autodarts';
   seedPlayers: boolean;
 }
 

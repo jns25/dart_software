@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { buildApp } from './app';
 import { defaultDataDir, loadConfig } from './config';
+import { loadCredentials } from './autodarts-credentials';
 import { openStorage } from './db/database';
 
 const config = loadConfig();
@@ -28,6 +29,7 @@ const app = await buildApp({
   soundsDir: join(dataDir, 'sounds'),
   storage,
   appVersion,
+  credentials: config.source === 'autodarts' ? loadCredentials(dataDir) : undefined,
 });
 const log = app.fastify.log;
 log.info(
