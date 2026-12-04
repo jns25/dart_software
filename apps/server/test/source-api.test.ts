@@ -139,6 +139,14 @@ describe('Wurfquelle in den Einstellungen', () => {
     });
   });
 
+  it('liefert den Mitschnitt als Textdatei', async () => {
+    const { app } = await start();
+    const res = await app.fastify.inject('/api/source/raw');
+    expect(res.statusCode).toBe(200);
+    expect(res.headers['content-disposition']).toMatch(/attachment/);
+    expect(res.body).toMatch(/Noch keine Nachrichten/);
+  });
+
   it('lehnt eine unbekannte Quelle ab', async () => {
     const { app } = await start();
     const res = await app.fastify.inject({

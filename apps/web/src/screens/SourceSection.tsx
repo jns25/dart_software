@@ -71,6 +71,9 @@ function LiveMonitor() {
           ))}
         </ol>
       )}
+      <a className={ui.button} href="/api/source/raw" download data-testid="live-download">
+        Mitschnitt herunterladen (letzte 300 Nachrichten)
+      </a>
       <span className={styles.hint}>
         Nicht erkannt heißt: Willy Pally versteht die Nachricht nicht. Fahre mit der Maus über eine
         Zeile für den ganzen Text. Alles wird 14 Tage lang in der Datenbank mitgeschrieben.

@@ -270,6 +270,15 @@ export async function buildApp(options: AppOptions): Promise<App> {
 
   fastify.get('/api/source', async () => sourceView());
   fastify.get('/api/source/log', async () => sources.diagnostics());
+  // The raw messages as a text file, to hand over when the board sends something unexpected.
+  fastify.get('/api/source/raw', async (_request, reply) => {
+    const rows = (sourceLog?.recent(300) ?? []).reverse();
+    const text = rows.map((r) => `${r.receivedAt} [${r.source}] ${r.message}`).join('\n');
+    return reply
+      .header('content-type', 'text/plain; charset=utf-8')
+      .header('content-disposition', 'attachment; filename="autodarts-mitschnitt.txt"')
+      .send(text === '' ? 'Noch keine Nachrichten mitgeschrieben.\n' : `${text}\n`);
+  });
   fastify.put('/api/source', async (request, reply) => {
     const body = z.object({ active: z.enum(['simulator', 'autodarts']) }).safeParse(request.body);
     if (!body.success) return reply.code(400).send({ error: 'Ungültige Wurfquelle' });
