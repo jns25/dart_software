@@ -66,6 +66,15 @@
   border-color: var(--surface-3);
 }
 
+.hint {
+  border-color: var(--accent-strong);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+.hint .slotValue,
+.hint .slotPoints {
+  color: var(--accent-strong);
+}
+
 .bust {
   border-color: var(--danger);
 }

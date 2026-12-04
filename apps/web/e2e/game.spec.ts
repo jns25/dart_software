@@ -30,11 +30,14 @@ test('501 Double Out mit 3 Spielern: ein Leg bis zum Checkout', async ({ page })
   // Runde 3: 141 Rest, Checkout T20 T19 D12 mit Vorschlag in der Leiste.
   await expect(page.getByTestId('active-remaining')).toHaveText('141');
   await throwDart(page, 'T20');
+  await expect(page.getByTestId('dart-slot').nth(1)).toHaveAttribute('data-hint', /.+/);
   await throwDart(page, 'T19');
   await expect(page.getByTestId('active-remaining')).toHaveText('24');
   await expect(page.getByTestId('checkout-bar').locator('[data-kind="suggested"]')).toHaveText(
     'D12',
   );
+  // Der Vorschlag steht auch im freien Dart-Feld und wird nach jedem Wurf neu berechnet.
+  await expect(page.getByTestId('dart-slot').nth(2)).toHaveAttribute('data-hint', 'D12');
   await throwDart(page, 'D12');
 
   await expect(page.getByRole('dialog')).toContainText('Jonas gewinnt das Spiel');

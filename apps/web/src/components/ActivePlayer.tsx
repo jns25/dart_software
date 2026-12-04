@@ -1,11 +1,13 @@
-import type { MatchState, TurnRecord } from '@willy-pally/engine';
-import { dartLabel } from '../lib/format';
+import type { CheckoutDisplay, MatchState, TurnRecord } from '@willy-pally/engine';
+import { dartLabel, dartPoints } from '../lib/format';
 import styles from './ActivePlayer.module.css';
 
 interface ActivePlayerProps {
   state: MatchState;
   /** The current turn (last entry of `state.turns`). */
   turn: TurnRecord;
+  /** Finish still possible with the darts left; shown as ghost darts in the empty slots. */
+  checkout: CheckoutDisplay | null;
   /** Slot 0–2 was clicked: edit the dart there, or add one if the slot is empty. */
   onSlot: (index: number) => void;
 }
@@ -19,7 +21,7 @@ function statusOf(state: MatchState, turn: TurnRecord): { text: string; tone: st
 }
 
 /** The big name and score of whoever is throwing, their darts so far and what happened. */
-export function ActivePlayer({ state, turn, onSlot }: ActivePlayerProps) {
+export function ActivePlayer({ state, turn, checkout, onSlot }: ActivePlayerProps) {
   const player = state.players.find((p) => p.id === turn.playerId);
   const remaining = state.legPlayers[turn.playerId]?.remaining ?? state.config.startScore;
   const sum = turn.darts.reduce((total, dart) => total + dart.scored, 0);
@@ -49,26 +51,35 @@ export function ActivePlayer({ state, turn, onSlot }: ActivePlayerProps) {
         {[0, 1, 2].map((index) => {
           const dart = turn.darts[index];
           const next = index === turn.darts.length;
+          const planned = dart ? undefined : checkout?.slots[index];
+          const hint = planned?.kind === 'suggested' ? planned.segment : null;
           return (
             <li key={index}>
               <button
                 type="button"
                 className={`${styles.slot} ${dart ? styles.filled : ''} ${
                   dart?.bust ? styles.bust : ''
-                }`}
+                } ${hint ? styles.hint : ''}`}
                 onClick={() => onSlot(index)}
                 disabled={!dart && !next}
                 aria-label={
                   dart
                     ? `Dart ${index + 1}: ${dartLabel(dart.segment)}, korrigieren`
-                    : `Dart ${index + 1} eintragen`
+                    : hint
+                      ? `Dart ${index + 1}: ${dartLabel(hint)} wäre der Checkout, eintragen`
+                      : `Dart ${index + 1} eintragen`
                 }
                 data-testid="dart-slot"
+                data-hint={hint ? dartLabel(hint) : undefined}
               >
                 <span className={styles.slotNo}>{index + 1}</span>
-                <span className={styles.slotValue}>{dart ? dartLabel(dart.segment) : ''}</span>
+                <span className={styles.slotValue}>
+                  {dart ? dartLabel(dart.segment) : hint ? dartLabel(hint) : ''}
+                </span>
                 {dart && !dart.counted ? null : (
-                  <span className={styles.slotPoints}>{dart ? dart.points : ''}</span>
+                  <span className={styles.slotPoints}>
+                    {dart ? dart.points : hint ? dartPoints(hint) : ''}
+                  </span>
                 )}
               </button>
             </li>

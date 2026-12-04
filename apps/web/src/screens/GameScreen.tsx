@@ -127,7 +127,12 @@ export function GameScreen({ snapshot, match, onLeave }: GameScreenProps) {
 
         <main className={styles.stage}>
           <div className={styles.info}>
-            <ActivePlayer state={state} turn={turn} onSlot={openSlot} />
+            <ActivePlayer
+              state={state}
+              turn={turn}
+              checkout={playing ? match.checkout : null}
+              onSlot={openSlot}
+            />
             <div className={styles.actions}>
               <button
                 type="button"
