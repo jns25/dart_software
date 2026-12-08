@@ -265,6 +265,9 @@ export function StartScreen({ snapshot, onStarted }: StartScreenProps) {
               Anlegen
             </button>
           </form>
+          <a href="#/einstellungen" className={styles.empty} data-testid="manage-players">
+            Spieler verwalten (umbenennen, entfernen)
+          </a>
         </section>
 
         <section className={styles.column} aria-labelledby="rules-title">
