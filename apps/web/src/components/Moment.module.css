@@ -1,0 +1,50 @@
+/* Gold lettering that lands on the field, holds for a moment and fades. Never blocks a click. */
+.moment {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  animation: stage 2200ms linear both;
+}
+
+.moment span {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(5rem, 22vmin, 14rem);
+  line-height: 1;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  background: var(--gold-grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 32px rgb(255 201 60 / 0.55)) drop-shadow(0 6px 0 rgb(0 0 0 / 0.35));
+  animation: land 640ms var(--ease) both;
+}
+
+@keyframes stage {
+  0% {
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
+  }
+  72% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes land {
+  from {
+    transform: scale(2.4) rotate(-4deg);
+  }
+  to {
+    transform: scale(1) rotate(0);
+  }
+}

@@ -87,6 +87,28 @@
   animation: missFlash 300ms ease-out;
 }
 
+/* The finish still possible: a green glow that breathes while it is the target. */
+.guide {
+  fill: var(--success);
+  fill-opacity: 0.35;
+  stroke: var(--success);
+  stroke-width: 3.5;
+  pointer-events: none;
+  filter: drop-shadow(0 0 8px var(--success));
+  animation: guide 1800ms ease-in-out infinite;
+}
+
+/* A ring that spreads from the point of impact. */
+.ripple {
+  fill: none;
+  stroke: var(--mark);
+  stroke-width: 2.5;
+  vector-effect: non-scaling-stroke;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ripple 700ms var(--ease) both;
+}
+
 .marker {
   pointer-events: none;
 }
@@ -128,5 +150,28 @@
   100% {
     stroke-opacity: 0.8;
     stroke-width: 6;
+  }
+}
+
+@keyframes guide {
+  0%,
+  100% {
+    fill-opacity: 0.25;
+    stroke-opacity: 0.6;
+  }
+  50% {
+    fill-opacity: 0.85;
+    stroke-opacity: 1;
+  }
+}
+
+@keyframes ripple {
+  from {
+    opacity: 0.95;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 0;
+    transform: scale(4.5);
   }
 }

@@ -37,6 +37,19 @@ export function playerStats(state: MatchState): Record<string, PlayerStats> {
   return result;
 }
 
+/**
+ * Scores of the last finished turns of one player (a bust counts 0), oldest first.
+ * Drives the small form curve in the player list.
+ */
+export function recentTurnScores(state: MatchState, playerId: string, count = 8): number[] {
+  const scores: number[] = [];
+  for (const turn of state.turns) {
+    if (turn.playerId !== playerId || turn.darts.length === 0 || turn.endReason === null) continue;
+    scores.push(turn.endReason === 'bust' ? 0 : turn.scored);
+  }
+  return scores.slice(-count);
+}
+
 /** "54,3" in German notation, "–" when there is no value. */
 export function formatAverage(value: number | null): string {
   if (value === null) return '–';

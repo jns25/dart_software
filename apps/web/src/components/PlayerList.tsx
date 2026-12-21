@@ -2,8 +2,33 @@ import type { MatchState } from '@willy-pally/engine';
 import type { Player } from '@willy-pally/protocol';
 import { useEffect, useMemo, useRef } from 'react';
 import { COMPACT_FROM } from '../lib/format';
-import { formatAverage, playerStats } from '../lib/stats';
+import { formatAverage, playerStats, recentTurnScores } from '../lib/stats';
+import { RollingNumber } from './RollingNumber';
 import styles from './PlayerList.module.css';
+
+/** The last turn scores as a small line; the last point is marked. Needs at least three turns. */
+function FormCurve({ scores }: { scores: number[] }) {
+  const width = 56;
+  const height = 24;
+  const max = Math.max(60, ...scores);
+  const points = scores.map((score, i) => [
+    (i / (scores.length - 1)) * (width - 6) + 3,
+    height - 3 - (score / max) * (height - 6),
+  ]);
+  const last = points[points.length - 1] as number[];
+  return (
+    <svg
+      className={styles.spark}
+      viewBox={`0 0 ${width} ${height}`}
+      role="img"
+      aria-label={`Letzte Aufnahmen: ${scores.join(', ')}`}
+      data-testid="form-curve"
+    >
+      <polyline points={points.map((p) => p.map((n) => n.toFixed(1)).join(',')).join(' ')} />
+      <circle cx={last[0]} cy={last[1]} r="2.4" />
+    </svg>
+  );
+}
 
 interface PlayerListProps {
   state: MatchState;
@@ -42,21 +67,26 @@ export function PlayerList({ state, players }: PlayerListProps) {
           const s = stats[id];
           const active = id === state.activePlayerId && state.phase !== 'finished';
           const player = byId.get(id);
+          const form = compact ? [] : recentTurnScores(state, id);
+          const showForm = form.length >= 3;
           return (
             <li
               key={id}
               ref={active ? activeRow : undefined}
               className={`${styles.row} ${active ? styles.active : ''} ${
                 lp?.finishedRank != null ? styles.done : ''
-              }`}
+              } ${showForm ? styles.withForm : ''}`}
               style={{ ['--player' as string]: player?.color ?? 'var(--accent)' }}
               aria-current={active ? 'true' : undefined}
               data-testid="player-row"
               data-active={active}
             >
               <span className={styles.name}>{info.name}</span>
+              {showForm && <FormCurve scores={form} />}
               <span className={styles.remaining} data-testid="remaining">
-                {lp?.remaining ?? info.startScore ?? state.config.startScore}
+                <RollingNumber
+                  value={lp?.remaining ?? info.startScore ?? state.config.startScore}
+                />
               </span>
               <span className={styles.meta}>
                 {lp?.finishedRank != null ? (

@@ -1,10 +1,11 @@
 import { reduce, x01ConfigSchema } from '@willy-pally/engine';
-import type { GameEvent } from '@willy-pally/engine';
+import type { GameEvent, TurnRecord } from '@willy-pally/engine';
 import { describe, expect, it } from 'vitest';
 import { dartName, relativeTime } from '../src/lib/format';
 import { DEFAULT_SETTINGS, mergeSettings } from '../src/lib/settings';
 import { socketUrl } from '../src/lib/socket';
-import { formatAverage, playerStats } from '../src/lib/stats';
+import { momentOf } from '../src/lib/moments';
+import { formatAverage, playerStats, recentTurnScores } from '../src/lib/stats';
 
 function match(
   players: string[],
@@ -166,5 +167,53 @@ describe('Ton-Einstellungen', () => {
     expect(broken.soundMuted).toBe(false);
     expect(broken.effectsVolume).toBe(DEFAULT_SETTINGS.effectsVolume);
     expect(broken.soundPack).toBe('standard');
+  });
+});
+
+describe('momentOf', () => {
+  const t20 = { ring: 'T' as const, sector: 20 };
+
+  it('erkennt 180 nach drei Triple 20', () => {
+    const state = match(['a', 'b'], {}, [[t20, t20, t20]]);
+    expect(momentOf(state.turns[0] as TurnRecord)?.text).toBe('180');
+  });
+
+  it('zeigt nichts bei weniger als 180', () => {
+    const state = match(['a', 'b'], {}, [[t20, t20, { ring: 'S', sector: 20 }]]);
+    expect(momentOf(state.turns[0] as TurnRecord)).toBeNull();
+  });
+
+  it('erkennt ein hohes Finish ab 100', () => {
+    const state = match(['a', 'b'], { startScore: 100 }, [[t20, { ring: 'D', sector: 20 }]]);
+    const turn = state.turns[0] as TurnRecord;
+    expect(turn.endReason).toBe('checkout');
+    expect(momentOf(turn)?.text).toBe('Highfinish 100');
+  });
+});
+
+describe('recentTurnScores', () => {
+  const t20 = { ring: 'T' as const, sector: 20 };
+  const s1 = { ring: 'S' as const, sector: 1 };
+
+  it('liefert die Aufnahmen eines Spielers, die älteste zuerst', () => {
+    const state = match(['a', 'b'], {}, [
+      [t20, t20, t20],
+      [s1, s1, s1],
+      [t20, s1, s1],
+      [s1, s1, s1],
+    ]);
+    expect(recentTurnScores(state, 'a')).toEqual([180, 62]);
+    expect(recentTurnScores(state, 'b')).toEqual([3, 3]);
+  });
+
+  it('kürzt auf die letzten Aufnahmen', () => {
+    const turns = Array.from({ length: 12 }, () => [s1, s1, s1]);
+    const state = match(['a'], {}, turns);
+    expect(recentTurnScores(state, 'a', 8)).toHaveLength(8);
+  });
+
+  it('zählt eine laufende Aufnahme nicht mit', () => {
+    const state = match(['a', 'b'], {}, []);
+    expect(recentTurnScores(state, 'a')).toEqual([]);
   });
 });

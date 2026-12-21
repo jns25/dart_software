@@ -275,6 +275,7 @@ export function StartScreen({ snapshot, onStarted }: StartScreenProps) {
 
   return (
     <div className={styles.screen}>
+      <div className={styles.dial} aria-hidden="true" />
       <header className={styles.header}>
         <h1 className={styles.wordmark}>Willy Pally</h1>
         <HeaderTools />

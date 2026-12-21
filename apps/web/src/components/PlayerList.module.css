@@ -56,6 +56,33 @@
   text-shadow: 0 0 22px color-mix(in srgb, var(--player) 70%, transparent);
 }
 
+.withForm {
+  grid-template-columns: 1fr auto auto;
+  grid-template-areas:
+    'name spark remaining'
+    'meta spark remaining';
+}
+
+.spark {
+  grid-area: spark;
+  width: 56px;
+  height: 24px;
+  fill: none;
+  stroke: var(--player);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.55;
+  transition: opacity var(--dur-mid);
+}
+.spark circle {
+  fill: var(--player);
+  stroke: none;
+}
+.active .spark {
+  opacity: 1;
+}
+
 .done {
   opacity: 0.6;
 }

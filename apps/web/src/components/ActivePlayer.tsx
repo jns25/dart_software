@@ -1,5 +1,6 @@
 import type { CheckoutDisplay, MatchState, TurnRecord } from '@willy-pally/engine';
 import { dartLabel, dartPoints } from '../lib/format';
+import { RollingNumber } from './RollingNumber';
 import styles from './ActivePlayer.module.css';
 
 interface ActivePlayerProps {
@@ -40,17 +41,19 @@ export function ActivePlayer({ state, turn, checkout, onSlot }: ActivePlayerProp
         {state.config.inRule === 'double' && ', Double In'}
         {state.config.inRule === 'master' && ', Master In'}
       </p>
-      <h1 className={styles.name} data-testid="active-name">
+      <h1 key={turn.playerId} className={styles.name} data-testid="active-name">
         {player?.name ?? '–'}
       </h1>
       <div
-        key={remaining}
-        className={styles.score}
+        className={`${styles.score} ${turn.endReason === 'bust' ? styles.bustShake : ''}`}
+        data-bust={turn.endReason === 'bust'}
         data-testid="active-remaining"
-        aria-live="polite"
       >
-        {remaining}
+        <RollingNumber key={turn.playerId} value={remaining} />
       </div>
+      <span className={styles.srOnly} aria-live="polite">
+        {remaining}
+      </span>
 
       <ol className={styles.darts} aria-label="Würfe dieser Aufnahme">
         {[0, 1, 2].map((index) => {

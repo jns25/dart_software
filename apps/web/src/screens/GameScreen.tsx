@@ -6,6 +6,7 @@ import { Board } from '../components/Board';
 import type { BoardDart } from '../components/Board';
 import { CheckoutBar } from '../components/CheckoutBar';
 import { HeaderTools } from '../components/HeaderTools';
+import { Moment } from '../components/Moment';
 import { ConfirmDialog, LegEndDialog, MatchEndDialog } from '../components/Dialogs';
 import { PlayerList } from '../components/PlayerList';
 import { SegmentPicker } from '../components/SegmentPicker';
@@ -49,6 +50,12 @@ export function GameScreen({ snapshot, match, onLeave }: GameScreenProps) {
       })),
     ],
     [turn],
+  );
+
+  // The finish still possible with the darts left: its fields glow on the board.
+  const guide = useMemo(
+    () => (playing ? (match.checkout?.checkout ?? undefined) : undefined),
+    [playing, match.checkout],
   );
 
   function openSlot(index: number) {
@@ -100,7 +107,13 @@ export function GameScreen({ snapshot, match, onLeave }: GameScreenProps) {
   }
 
   return (
-    <div className={styles.screen}>
+    <div
+      className={styles.screen}
+      style={{
+        ['--player' as string]:
+          snapshot.players.find((p) => p.id === turn.playerId)?.color ?? 'var(--accent)',
+      }}
+    >
       <header className={styles.header}>
         <span className={styles.wordmark}>Willy Pally</span>
         <CheckoutBar display={playing ? match.checkout : null} />
@@ -170,8 +183,9 @@ export function GameScreen({ snapshot, match, onLeave }: GameScreenProps) {
             </div>
           </div>
           <div className={styles.boardWrap}>
-            <Board darts={boardDarts} onPick={playing ? boardPick : undefined} />
+            <Board darts={boardDarts} onPick={playing ? boardPick : undefined} guide={guide} />
           </div>
+          <Moment turn={turn} />
         </main>
       </div>
 

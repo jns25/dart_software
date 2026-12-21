@@ -1,9 +1,39 @@
 .screen {
+  position: relative;
+  overflow: hidden;
   display: grid;
   grid-template-rows: auto 1fr auto;
   height: 100%;
   min-height: 0;
   animation: enter 380ms var(--ease) both;
+}
+
+/* A dartboard of thin lines that turns very slowly behind the setup. */
+.dial {
+  position: absolute;
+  top: 50%;
+  right: -22vmin;
+  width: 120vmin;
+  height: 120vmin;
+  margin-top: -60vmin;
+  border-radius: 50%;
+  pointer-events: none;
+  background:
+    repeating-radial-gradient(circle at center, transparent 0 9%, rgb(150 180 255 / 0.2) 9% 9.5%),
+    repeating-conic-gradient(
+      from 0deg,
+      rgb(79 140 255 / 0.2) 0 9deg,
+      rgb(94 234 212 / 0.09) 9deg 18deg
+    );
+  mask-image: radial-gradient(circle, #000 18%, transparent 68%);
+  animation: dial 240s linear infinite;
+}
+
+.header,
+.content,
+.bar {
+  position: relative;
+  z-index: 1;
 }
 
 .header {
@@ -512,5 +542,11 @@
   from {
     opacity: 0;
     transform: scale(0.94);
+  }
+}
+
+@keyframes dial {
+  to {
+    transform: rotate(360deg);
   }
 }

@@ -29,6 +29,8 @@ interface BoardProps {
   label?: string;
   /** Statistics view: hits per field ("20:T", "25:DB", …); fields glow by how often they were hit. */
   heat?: Record<string, number>;
+  /** The finish still possible: these fields glow green so the target can be seen on the board. */
+  guide?: Segment[];
 }
 
 const VIEW = 215;
@@ -128,7 +130,7 @@ function toSvgPoint(svg: SVGSVGElement, clientX: number, clientY: number): Point
  * Dartboard drawn from code (PLAN.md §3.6). Clicking reports the hit position; the darts of the
  * current turn show as numbered markers and the latest one lights up its field with a short pulse.
  */
-export function Board({ darts, onPick, label = 'Dartscheibe', heat }: BoardProps) {
+export function Board({ darts, onPick, label = 'Dartscheibe', heat, guide }: BoardProps) {
   const heatMax = heat ? Math.max(1, ...Object.values(heat)) : 1;
   const warmth = (key: string) => {
     const count = heat?.[key] ?? 0;
@@ -139,6 +141,10 @@ export function Board({ darts, onPick, label = 'Dartscheibe', heat }: BoardProps
   const interactive = onPick !== undefined;
   const last = darts.length > 0 ? (darts[darts.length - 1] as BoardDart) : null;
   const lit = useMemo(() => (last ? hitFields(last) : []), [last]);
+  const guideFields = useMemo(
+    () => (guide ? FIELDS.filter((fl) => guide.some((g) => segmentsEqual(fl.segment, g))) : []),
+    [guide],
+  );
   const hovered = useMemo(
     () => (hover ? FIELDS.filter((fl) => segmentsEqual(fl.segment, hover)) : []),
     [hover],
@@ -206,6 +212,20 @@ export function Board({ darts, onPick, label = 'Dartscheibe', heat }: BoardProps
         </g>
       )}
 
+      {guide && guide.length > 0 && (
+        <g data-testid="board-guide" pointerEvents="none">
+          {guideFields.map((field, i) => (
+            <path key={`g${i}`} d={field.d} className={styles.guide} />
+          ))}
+          {guide.some((g) => g.ring === 'SB') && (
+            <circle r={BOARD_RADII.singleBull} className={styles.guide} />
+          )}
+          {guide.some((g) => g.ring === 'DB') && (
+            <circle r={BOARD_RADII.doubleBull} className={styles.guide} />
+          )}
+        </g>
+      )}
+
       {NUMBERS.map(({ n, x, y }) => (
         <text
           key={n}
@@ -247,6 +267,14 @@ export function Board({ darts, onPick, label = 'Dartscheibe', heat }: BoardProps
           )}
           {last.segment.ring === 'MISS' && (
             <circle r={BOARD_RADII.doubleOuter + 3} className={styles.missRing} />
+          )}
+          {last.segment.ring !== 'MISS' && (
+            <circle
+              cx={f((last.coords ?? segmentCenter(last.segment)).x)}
+              cy={f(-(last.coords ?? segmentCenter(last.segment)).y)}
+              r={7}
+              className={styles.ripple}
+            />
           )}
         </g>
       )}
