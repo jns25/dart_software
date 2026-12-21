@@ -17,7 +17,7 @@
 .title {
   margin: 0;
   font-family: var(--font-display);
-  font-weight: 600;
+  font-weight: 700;
   font-size: 1.8rem;
 }
 
@@ -107,7 +107,7 @@
 .figure dd {
   margin: 0;
   font-family: var(--font-display);
-  font-weight: 600;
+  font-weight: 700;
   font-size: 1.7rem;
   font-variant-numeric: tabular-nums;
 }

@@ -1,35 +1,38 @@
 /*
-/*
- * Design tokens. Graphite surfaces without a tint, hairlines instead of shadows. The colour lives in
- * the board itself: cream for the chosen segment, board green for "go", board red for danger,
- * gold for hits and winners. Dark by default; the light theme only swaps these values.
+ * Design tokens. The look comes from the board itself: wire-black ink, cream singles,
+ * board green for "go", board red for danger and decoration, gold for winners and hits.
+ * Dark by default; the light theme only swaps these values.
  */
 :root {
-  --bg: #0d0e0f;
-  --surface-1: #141617;
-  --surface-2: #1b1d1f;
-  --surface-3: #26292b;
-  --line: rgb(237 238 230 / 0.1);
-  --text: #ecede7;
-  --text-muted: #8e938f;
+  --bg: #060b17;
+  --surface-1: #0c1425;
+  --surface-2: #121c32;
+  --surface-3: #1b2845;
+  --line: #243557;
+  --text: #eef1f8;
+  --text-muted: #8f9cb8;
   --cream: #ece3c8;
   /* Selected state of segmented controls and tiles: a cream board segment. */
   --pick-bg: var(--cream);
   --pick-text: #1b1a14;
   --accent: #2b9b68;
   --accent-strong: #4fd08f;
-  --accent-grad: var(--accent);
+  --accent-grad: linear-gradient(180deg, #34ab76 0%, #1f8153 100%);
   --accent-contrast: #ffffff;
   --gold: #ffc93c;
-  --gold-grad: var(--gold);
+  --gold-grad: linear-gradient(180deg, #fff1a8 0%, #ffc93c 55%, #f29a1a 100%);
+  --glow-bg-1: rgb(64 110 255 / 0.18);
+  --glow-bg-2: rgb(32 205 190 / 0.1);
+  --ring-line: rgb(150 180 255 / 0.04);
   --shadow-panel: 0 24px 60px -24px rgb(0 0 0 / 0.75);
   --shadow-card: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 18px 40px -26px rgb(0 0 0 / 0.8);
   --mark: #f6c744; /* hit marker, adjustable in the settings */
   --danger: #ef5350;
   --success: #34c47c;
+  --brand-grad: linear-gradient(100deg, #5eead4 0%, #4f8cff 100%);
   --warning: #f0a93c;
 
-  --board-surround: #0b0c0d;
+  --board-surround: #070d1b;
   --board-black: #1a2029;
   --board-cream: #e7dcc0;
   --board-red: #c8383a;
@@ -59,21 +62,25 @@
 }
 
 :root[data-theme='light'] {
-  --bg: #f3f3f0;
-  --surface-1: #fbfbf9;
-  --surface-2: #ecece8;
-  --surface-3: #dfdfda;
-  --line: rgb(26 28 27 / 0.12);
-  --text: #171918;
-  --text-muted: #5b605d;
+  --brand-grad: linear-gradient(100deg, #0f9f8a 0%, #2f66e0 100%);
+  --bg: #eeebdf;
+  --surface-1: #fbf9f2;
+  --surface-2: #e8e4d5;
+  --surface-3: #d9d4c1;
+  --line: #cbc5ae;
+  --text: #1a1f1b;
+  --text-muted: #5a655d;
   --cream: #ece3c8;
-  --pick-bg: #1d1f1e;
-  --pick-text: #f3f1e6;
+  --pick-bg: #1f2a24;
+  --pick-text: #f3efe0;
   --accent: #1f7a4f;
   --accent-strong: #1f7a4f;
-  --shadow-panel: 0 24px 50px -24px rgb(26 28 27 / 0.3);
-  --shadow-card: 0 1px 0 rgb(255 255 255 / 0.7) inset, 0 14px 30px -22px rgb(26 28 27 / 0.35);
-  --board-surround: #dcdbd2;
-  --board-number: #2a2e2b;
-  --board-wire: #7a8290;
+  --glow-bg-1: rgb(31 122 79 / 0.1);
+  --glow-bg-2: rgb(200 56 58 / 0.06);
+  --ring-line: rgb(26 31 27 / 0.05);
+  --shadow-panel: 0 24px 50px -24px rgb(26 31 27 / 0.35);
+  --shadow-card: 0 1px 0 rgb(255 255 255 / 0.7) inset, 0 14px 30px -22px rgb(26 31 27 / 0.4);
+  --board-surround: #d9d6c8;
+  --board-number: #2a332c;
+  --board-wire: #7a8696;
 }

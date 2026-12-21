@@ -74,7 +74,7 @@
   fill-opacity: 0.85;
   stroke: var(--mark);
   stroke-width: 1.5;
-  animation: pulse 280ms var(--ease);
+  animation: pulse 280ms ease-out;
   transform-box: fill-box;
   transform-origin: center;
 }
@@ -84,7 +84,7 @@
   stroke: var(--mark);
   stroke-width: 6;
   stroke-opacity: 0.8;
-  animation: missFlash 300ms var(--ease);
+  animation: missFlash 300ms ease-out;
 }
 
 .marker {
@@ -98,7 +98,7 @@
 .marker text {
   fill: var(--mark);
   font-family: var(--font-display);
-  font-weight: 600;
+  font-weight: 700;
   font-size: 13px;
 }
 .extra circle {

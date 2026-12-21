@@ -12,17 +12,24 @@
   align-items: center;
   gap: var(--space-4);
   padding: var(--space-3) var(--space-4);
-  background: var(--bg);
+  background: linear-gradient(180deg, var(--surface-1), transparent);
   border-bottom: 1px solid var(--line);
 }
 
 .wordmark {
   margin: 0;
   font-family: var(--font-display);
-  font-weight: 600;
-  font-size: 1.75rem;
-  letter-spacing: 0.02em;
-  color: var(--text);
+  font-weight: 700;
+  font-size: 1.8rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  transform: skewX(-8deg);
+  transform-origin: left center;
+  background: var(--brand-grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 14px rgb(79 140 255 / 0.45));
 }
 
 .banner {
@@ -46,7 +53,7 @@
   min-width: 0;
   padding: var(--space-4);
   overflow: hidden auto;
-  background: var(--bg);
+  background: linear-gradient(180deg, rgb(0 0 0 / 0.18), transparent 40%);
   border-right: 1px solid var(--line);
 }
 

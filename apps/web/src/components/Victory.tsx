@@ -83,6 +83,7 @@ export function Victory({ state, color, onRematch, onNewGame, onUndo }: VictoryP
     <div className={styles.stage} style={{ ['--winner' as string]: color }}>
       <Confetti intensity="match" color={color} />
       <div className={styles.rays} aria-hidden="true" />
+      <div className={styles.glow} aria-hidden="true" />
       <div className={styles.content} role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <svg className={styles.cup} viewBox="0 0 120 120" aria-hidden="true">
           <defs>

@@ -17,10 +17,17 @@
 .wordmark {
   margin: 0;
   font-family: var(--font-display);
-  font-weight: 600;
-  font-size: 2rem;
-  letter-spacing: 0.02em;
-  color: var(--text);
+  font-weight: 700;
+  font-size: 2.3rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  transform: skewX(-8deg);
+  transform-origin: left center;
+  background: var(--brand-grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 14px rgb(79 140 255 / 0.45));
 }
 
 .content {
@@ -67,10 +74,23 @@
   font-size: 2.1rem;
   line-height: 1;
 }
+/* Board red and green as a short underline: the one fixed motif of the app. */
+.heading::after {
+  content: '';
+  display: block;
+  width: 56px;
+  height: 4px;
+  margin-top: var(--space-2);
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--board-red) 50%, var(--board-green) 50%);
+}
+
 .sub {
   margin: var(--space-2) 0 calc(var(--space-2) * -1);
-  font-size: 0.85rem;
-  font-weight: 500;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   color: var(--text-muted);
 }
 
@@ -121,13 +141,14 @@
 .avatar {
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
   background: color-mix(in srgb, var(--player) 85%, #000);
   border-radius: 50%;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--player) 35%, transparent);
   color: #fff;
   font-family: var(--font-display);
-  font-weight: 600;
+  font-weight: 700;
   font-size: 1.15rem;
 }
 
@@ -143,8 +164,8 @@
 .icon {
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
   background: transparent;
   border: 0;
   border-radius: var(--radius-s);
@@ -208,7 +229,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: 40px;
+  min-height: 38px;
   background: transparent;
   border: 0;
   font-weight: 500;
@@ -223,7 +244,7 @@
 }
 .chipEdit {
   justify-content: center;
-  width: 36px;
+  width: 34px;
   padding: 0;
   border-radius: 0 999px 999px 0;
   color: var(--text-muted);
@@ -324,6 +345,7 @@
 }
 .tile:hover:not([aria-pressed='true']) {
   background: var(--surface-3);
+  transform: translateY(-2px);
 }
 .tile:active {
   transform: scale(0.96);
@@ -332,6 +354,7 @@
   background: var(--pick-bg);
   border-color: transparent;
   color: var(--pick-text);
+  box-shadow: 0 10px 22px -12px var(--pick-bg);
 }
 .tileText {
   font-family: var(--font-text);
@@ -354,7 +377,7 @@
   border-radius: 11px;
 }
 .stepper button {
-  width: 40px;
+  width: 42px;
   height: 40px;
   background: transparent;
   border: 0;
@@ -405,7 +428,7 @@
   overflow: hidden;
 }
 .template button {
-  min-height: 36px;
+  min-height: 34px;
   background: transparent;
   border: 0;
   padding: 0 var(--space-3);
@@ -431,7 +454,8 @@
 /* -- start bar ---------------------------------------------------------------------------- */
 .bar {
   border-top: 1px solid var(--line);
-  background: var(--bg);
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  backdrop-filter: blur(14px);
 }
 .barInner {
   display: flex;

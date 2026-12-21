@@ -15,7 +15,7 @@
   border: 1px solid var(--line);
   border-left: 4px solid var(--accent);
   border-radius: var(--radius-s);
-  animation: in var(--dur-mid) var(--ease);
+  animation: in var(--dur-mid) ease-out;
 }
 
 .error {
