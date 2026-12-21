@@ -4,7 +4,7 @@ import { createWriteStream, existsSync, mkdirSync, readFileSync, rmSync } from '
 import { join } from 'node:path';
 
 /**
- * Self-update from GitHub releases.
+ * Self-update from GitHub releases (checked at start, installed only after a click).
  *
  * The only thing the program fetches besides the throw source: the latest release of one fixed
  * repository. An update is a zip that holds the same `WillyPally` folder `pnpm package` builds.

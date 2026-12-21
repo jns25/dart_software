@@ -1,6 +1,6 @@
 {
   "name": "@willy-pally/server",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "description": "Fastify-Server: Spielverwaltung, Wurfquellen, WebSocket",
   "type": "module",
