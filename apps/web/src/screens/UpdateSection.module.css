@@ -1,0 +1,116 @@
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.versions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-6);
+}
+.versions > div {
+  display: grid;
+  gap: 2px;
+}
+.label {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+.number {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 2rem;
+  line-height: 1;
+}
+.checked {
+  display: flex !important;
+  align-items: center;
+  gap: var(--space-3);
+  margin-left: auto;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.ok {
+  margin: 0;
+  color: var(--success);
+}
+.warn {
+  margin: 0;
+  color: var(--warning);
+  font-size: 0.92rem;
+}
+.hint {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+p.hint {
+  margin: 0;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface-2));
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line));
+  border-left: 5px solid var(--accent-strong);
+  border-radius: var(--radius-m);
+  animation: rise 360ms var(--ease) both;
+}
+.title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.5rem;
+}
+.notes {
+  max-height: 11rem;
+  margin: 0;
+  overflow: auto;
+  font-family: var(--font-text);
+  font-size: 0.9rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  color: var(--text-muted);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.progress {
+  display: grid;
+  gap: var(--space-2);
+}
+.bar {
+  height: 10px;
+  overflow: hidden;
+  background: var(--surface-1);
+  border-radius: 5px;
+}
+.fill {
+  height: 100%;
+  background: var(--accent-grad);
+  border-radius: 5px;
+  transition: width 400ms var(--ease);
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}

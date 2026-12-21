@@ -33,6 +33,8 @@ export default defineConfig({
         WP_PORT: String(SERVER_PORT),
         WP_SOURCE: 'simulator',
         WP_SEED_PLAYERS: '1',
+        // The tests never talk to GitHub; the update screens are driven with mocked answers.
+        WP_UPDATE: '0',
         WP_DATA_DIR: DATA_DIR,
       },
       reuseExistingServer: false,

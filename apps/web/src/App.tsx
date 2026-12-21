@@ -8,6 +8,7 @@ import { StartScreen } from './screens/StartScreen';
 import { StatsScreen } from './screens/StatsScreen';
 import { useSettings } from './lib/settings';
 import { useApp } from './lib/socket';
+import { useUpdate } from './lib/update';
 
 type View = 'start' | 'game' | 'settings' | 'stats';
 
@@ -43,6 +44,13 @@ export function App() {
     root.style.setProperty('--scale', String(scale));
     root.dataset.theme = theme;
   }, [markColor, theme, scale]);
+
+  // Asks for a newer version right at the start, then re-reads the stored result now and then.
+  useEffect(() => {
+    void useUpdate.getState().refresh(useSettings.getState().updateCheck);
+    const id = setInterval(() => void useUpdate.getState().refresh(), 10 * 60 * 1000);
+    return () => clearInterval(id);
+  }, []);
 
   useEffect(() => {
     const onHash = () => setHashView(readHash());

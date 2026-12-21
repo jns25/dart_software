@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { HeaderTools } from '../components/HeaderTools';
 import { PlayerEditor } from '../components/PlayerEditor';
+import { UpdateBanner } from '../components/UpdateBanner';
 import { SimulatorPanel } from '../components/SimulatorPanel';
 import ui from '../components/ui.module.css';
 import { send } from '../lib/api';
@@ -280,6 +281,7 @@ export function StartScreen({ snapshot, onStarted }: StartScreenProps) {
       </header>
 
       <main className={styles.content}>
+        <UpdateBanner />
         <div className={styles.grid}>
           <section className={styles.card} aria-labelledby="players-title">
             <h2 id="players-title" className={styles.heading}>

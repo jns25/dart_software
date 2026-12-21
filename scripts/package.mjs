@@ -6,6 +6,7 @@
 // The folder in the zip needs no installation: it carries its own node.exe, the bundled server,
 // the built web app, the migrations and the native SQLite file. Data lives in %APPDATA%\WillyPally.
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -74,18 +75,88 @@ writeFileSync(
 chcp 65001 >nul
 title Willy Pally
 set "HERE=%~dp0"
+set "WP_HOME=%HERE%"
 set "WP_WEB_DIR=%HERE%app\\web"
 set "WP_MIGRATIONS_DIR=%HERE%app\\migrations"
-set "WP_VERSION=${version}"
 if "%WP_PORT%"=="" set "WP_PORT=4410"
+set "WP_JUST_UPDATED="
 
-echo Willy Pally ${version}
+echo Willy Pally
 echo.
 echo Das Fenster offen lassen, solange gespielt wird. Zum Beenden das Fenster schliessen.
 echo Die Oberflaeche oeffnet sich gleich im Browser: http://localhost:%WP_PORT%
 echo.
 start "" /min cmd /c "timeout /t 3 /nobreak >nul & start "" http://localhost:%WP_PORT%"
+
+:run
 "%HERE%node\\node.exe" "%HERE%app\\server.mjs"
+set "CODE=%ERRORLEVEL%"
+rem Code 75: das Programm hat ein Update bereitgelegt und sich beendet (siehe apps/server/src/updater.ts).
+if "%CODE%"=="75" goto update
+rem Eine frisch eingespielte Version, die nicht hochgekommen ist: die alte zurueckholen.
+if not defined WP_JUST_UPDATED goto ende
+if exist "%HERE%update\\healthy" goto ende
+goto rollback
+
+:update
+echo.
+echo Update wird eingespielt ...
+timeout /t 2 /nobreak >nul
+set "STAGE=%HERE%update\\staging\\WillyPally"
+if not exist "%STAGE%\\app\\server.mjs" goto nostage
+if not exist "%STAGE%\\node\\node.exe" goto nostage
+if exist "%HERE%app.old" rmdir /s /q "%HERE%app.old"
+if exist "%HERE%node.old" rmdir /s /q "%HERE%node.old"
+move "%HERE%app" "%HERE%app.old" >nul
+if errorlevel 1 goto swapfail
+move "%HERE%node" "%HERE%node.old" >nul
+if errorlevel 1 goto swapfail
+move "%STAGE%\\app" "%HERE%app" >nul
+if errorlevel 1 goto swapfail
+move "%STAGE%\\node" "%HERE%node" >nul
+if errorlevel 1 goto swapfail
+rmdir /s /q "%HERE%update"
+set "WP_JUST_UPDATED=1"
+echo Fertig, die neue Version startet.
+echo.
+goto run
+
+:nostage
+echo Das Update war nicht vollstaendig und wird nicht eingespielt. Die bisherige Version startet wieder.
+echo.
+if exist "%HERE%update" rmdir /s /q "%HERE%update"
+set "WP_JUST_UPDATED="
+goto run
+
+:swapfail
+echo Das Einspielen ist fehlgeschlagen. Die bisherige Version wird wiederhergestellt.
+echo.
+call :restore
+if exist "%HERE%update" rmdir /s /q "%HERE%update"
+set "WP_JUST_UPDATED="
+goto run
+
+:rollback
+echo.
+echo Die neue Version ist nicht gestartet. Die bisherige Version wird wiederhergestellt ...
+call :restore
+if exist "%HERE%update" rmdir /s /q "%HERE%update"
+set "WP_JUST_UPDATED="
+echo.
+goto run
+
+:restore
+if not exist "%HERE%app.old" goto restoreNode
+if exist "%HERE%app" rmdir /s /q "%HERE%app"
+move "%HERE%app.old" "%HERE%app" >nul
+:restoreNode
+if not exist "%HERE%node.old" goto restoreDone
+if exist "%HERE%node" rmdir /s /q "%HERE%node"
+move "%HERE%node.old" "%HERE%node" >nul
+:restoreDone
+exit /b 0
+
+:ende
 echo.
 echo Willy Pally wurde beendet. Falls das unerwartet war, steht der Grund oben.
 pause
@@ -105,7 +176,13 @@ Autodarts einrichten (einmalig):
 
 Deine Daten:
   Alles (Spieler, Spiele, Einstellungen, Sicherungen) liegt in %APPDATA%\\WillyPally
-  und bleibt bei einem Update erhalten. Zum Aktualisieren den Programmordner einfach ersetzen.
+  und bleibt bei einem Update erhalten.
+
+Aktualisieren:
+  Beim Start prueft Willy Pally, ob auf GitHub eine neue Version liegt, und zeigt es oben an.
+  Unter "Einstellungen" -> "Updates" genuegt ein Klick: laden, pruefen, neu starten.
+  Die bisherige Version bleibt im Ordner "app.old" liegen, falls etwas schiefgeht.
+  Das Start-Skript selbst (diese .bat) wird dabei nicht ausgetauscht.
   Sicherungen entstehen automatisch einmal am Tag; unter "Einstellungen" -> "Daten" geht es auch von Hand.
 
 Windows fragt beim ersten Start evtl. nach der Firewall: "Abbrechen" reicht, es wird nur localhost genutzt.
@@ -122,4 +199,9 @@ const packed = spawnSync(tar, ['-a', '-c', '-f', zip, '-C', join(releaseDir, nam
 });
 if (packed.status !== 0) throw new Error('Das Zip konnte nicht gepackt werden');
 
+// The update check compares the download against this file, which is uploaded with the release.
+const sum = createHash('sha256').update(readFileSync(zip)).digest('hex');
+writeFileSync(`${zip}.sha256`, `${sum}  ${name}.zip\n`);
+
 console.log(`5/5 Fertig: ${zip}`);
+console.log(`Pruefsumme: ${sum}`);

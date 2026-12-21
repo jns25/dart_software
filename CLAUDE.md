@@ -24,6 +24,9 @@ Vollständige Spezifikation und Phasenplan: `docs/PLAN.md`. Aktueller Stand: `do
 3. **Event-Sourcing.** Jede Spieländerung ist ein Event im Event-Log. Zustand = `reduce(events)`.
    Undo/Korrektur = neues Event, nie Mutation alter Events.
 4. **Offline.** Die App selbst lädt nichts aus dem Internet: Fonts, Sounds, TTS-Modelle liegen lokal.
+   Einzige Ausnahmen: die Autodarts-Wurfquelle und der Update-Check bei GitHub (nur die neueste Version
+   des Repos `jns25/dart_software`; abschaltbar unter Einstellungen → Updates). Ein Update wird nur nach
+   Klick geladen, gegen die mitveröffentlichte SHA-256-Prüfsumme geprüft und nie während eines Spiels eingespielt.
 5. **Kein Spielerlimit.** Nirgends eine feste Obergrenze einbauen; UI muss 2 bis 20+ Spieler sauber darstellen.
 6. Kein Feature ohne Tests in der Engine. Kein UI-Flow ohne Test mit dem Simulator-Adapter.
 7. Unbekannte darts-caller-Nachrichten werden geloggt und ignoriert, nie ein Absturz.
@@ -38,5 +41,6 @@ Vollständige Spezifikation und Phasenplan: `docs/PLAN.md`. Aktueller Stand: `do
 - `pnpm dev` – Server + Web im Dev-Modus (Simulator-Adapter, wenn `WP_SOURCE=simulator`)
 - `pnpm test` / `pnpm test:e2e` / `pnpm lint` / `pnpm typecheck` / `pnpm build`
 - `pnpm verify` – alles zusammen (typecheck, lint, Tests mit Coverage, build); vor jedem Commit grün
+- `pnpm release` – veröffentlicht das Paket als GitHub-Release (Version aus `apps/server/package.json` vorher erhöhen; `--dry-run` zum Probieren). Laufende Programme finden es beim Start.
 - `pnpm package` – baut das portable Windows-Paket `release/WillyPally-<Version>-win-x64.zip` (eigenes node.exe, kein Install nötig)
 - `pnpm start` – Produktionsstart, Server liefert gebautes Web unter http://localhost:4410

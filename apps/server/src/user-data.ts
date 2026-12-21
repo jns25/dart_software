@@ -20,6 +20,7 @@ const KNOWN: Record<string, z.ZodType> = {
   lastLineup: z.array(z.string()),
   simulatorOpen: z.boolean(),
   soundMuted: z.boolean(),
+  updateCheck: z.boolean(),
   effectsVolume: z.number().min(0).max(1),
   soundPack: z.string().min(1).max(100),
   // The browser validates the wording itself; the server only makes sure it is a plain object.

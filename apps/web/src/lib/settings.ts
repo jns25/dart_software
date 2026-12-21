@@ -21,6 +21,8 @@ export interface Settings {
   effectsVolume: number;
   /** Folder name of the sound pack; `standard` is the built-in one. */
   soundPack: string;
+  /** Ask GitHub for a newer version when the program starts. */
+  updateCheck: boolean;
   /** Announcer: voice, volume, which announcements and their wording. */
   speech: SpeechSettings;
 }
@@ -35,6 +37,7 @@ export const DEFAULT_SETTINGS: Settings = {
   soundMuted: false,
   effectsVolume: 0.8,
   soundPack: 'standard',
+  updateCheck: true,
   speech: DEFAULT_SPEECH,
 };
 
@@ -68,6 +71,7 @@ export function mergeSettings(raw: unknown): Settings {
       typeof stored.soundPack === 'string' && stored.soundPack.length > 0
         ? stored.soundPack
         : DEFAULT_SETTINGS.soundPack,
+    updateCheck: typeof stored.updateCheck === 'boolean' ? stored.updateCheck : true,
     speech: parseSpeechSettings(stored.speech),
   };
 }

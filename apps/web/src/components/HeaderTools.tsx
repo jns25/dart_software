@@ -1,5 +1,6 @@
 import { audio } from '../audio/manager';
 import { useSettings } from '../lib/settings';
+import { useUpdate } from '../lib/update';
 import { ConnectionStatus } from './ConnectionStatus';
 import styles from './HeaderTools.module.css';
 
@@ -7,6 +8,7 @@ import styles from './HeaderTools.module.css';
 export function HeaderTools() {
   const muted = useSettings((s) => s.soundMuted);
   const update = useSettings((s) => s.update);
+  const updateWaiting = useUpdate((s) => s.view?.available ?? false);
   return (
     <div className={styles.tools}>
       <button
@@ -44,8 +46,16 @@ export function HeaderTools() {
       <a className={styles.link} href="#/statistik" data-testid="stats-link">
         Statistik
       </a>
-      <a className={styles.link} href="#/einstellungen">
+      <a className={styles.link} href="#/einstellungen" data-testid="settings-link">
         Einstellungen
+        {updateWaiting && (
+          <span
+            className={styles.dot}
+            role="img"
+            aria-label="Update verfügbar"
+            title="Update verfügbar"
+          />
+        )}
       </a>
       <ConnectionStatus />
     </div>

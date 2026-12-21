@@ -39,6 +39,7 @@ import type { AutodartsCredentials } from './sources/autodarts-cloud';
 import { testAutodartsConnection } from './sources/autodarts-test';
 import type { ConnectionTestResult } from './sources/autodarts-test';
 import { SourceManager } from './sources/manager';
+import type { Updater } from './updater';
 import { attachWebSocket } from './ws';
 
 export interface AppOptions {
@@ -62,6 +63,8 @@ export interface AppOptions {
   dataDir?: string;
   /** Login for Autodarts, overriding the stored one (tests). */
   credentials?: AutodartsCredentials;
+  /** Checks GitHub for a newer release and installs it; without one the update routes report "aus". */
+  updater?: Updater;
   /** Replaces the connection test (tests). */
   testConnection?: (credentials: AutodartsCredentials) => Promise<ConnectionTestResult>;
 }
@@ -75,6 +78,7 @@ export interface App {
   /** Raw throw-source messages (only with a database). */
   sourceLog: SourceLog | undefined;
   sources: SourceManager;
+  updater: Updater | undefined;
   /** Starts the sources and begins listening; resolves with the port actually used. */
   listen(): Promise<number>;
   close(): Promise<void>;
@@ -341,6 +345,31 @@ export async function buildApp(options: AppOptions): Promise<App> {
     return (options.testConnection ?? testAutodartsConnection)(resolved);
   });
 
+  // -- updates ----------------------------------------------------------------------------
+  const updater = options.updater;
+  const updatesOn = () => settings.all().updateCheck !== false;
+  fastify.get('/api/update', async (_request, reply) => {
+    if (!updater) return reply.code(501).send({ error: 'Updates sind nicht eingerichtet' });
+    return { ...updater.view(), autoCheck: updatesOn() };
+  });
+  // Asks GitHub now (the start screen calls this on load, so a new version shows up at once).
+  fastify.post('/api/update/check', async (_request, reply) => {
+    if (!updater) return reply.code(501).send({ error: 'Updates sind nicht eingerichtet' });
+    return { ...(await updater.check()), autoCheck: updatesOn() };
+  });
+  fastify.post('/api/update/install', async (_request, reply) => {
+    if (!updater) return reply.code(501).send({ error: 'Updates sind nicht eingerichtet' });
+    const match = service.snapshot().match;
+    if (match && (match.state.phase === 'throwing' || match.state.phase === 'awaiting-takeout')) {
+      return reply
+        .code(409)
+        .send({ error: 'Es läuft ein Spiel. Erst beenden, dann aktualisieren.' });
+    }
+    const reason = updater.refuse();
+    if (reason) return reply.code(409).send({ error: reason });
+    return reply.code(202).send({ ...updater.start(), autoCheck: updatesOn() });
+  });
+
   // -- export, import, backups ---------------------------------------------------------------
   const now = () => new Date();
   const version = options.appVersion ?? 'dev';
@@ -406,6 +435,7 @@ export async function buildApp(options: AppOptions): Promise<App> {
     templates,
     sourceLog,
     sources,
+    updater,
     async listen() {
       await sources.start();
       await fastify.listen({ host: config.host, port: config.port });

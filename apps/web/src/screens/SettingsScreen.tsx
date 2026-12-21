@@ -4,10 +4,12 @@ import { audio, STANDARD_PACK_ID } from '../audio/manager';
 import { Group } from '../components/Group';
 import ui from '../components/ui.module.css';
 import { useSettings } from '../lib/settings';
+import { useUpdate } from '../lib/update';
 import styles from './SettingsScreen.module.css';
 import { DataSection } from './DataSection';
 import { SourceSection } from './SourceSection';
 import { SpeechSection } from './SpeechSection';
+import { UpdateSection } from './UpdateSection';
 
 interface SettingsScreenProps {
   /** Leave the settings (back to where the user came from). */
@@ -25,6 +27,7 @@ const MARK_COLORS = [
 export function SettingsScreen({ onBack }: SettingsScreenProps) {
   const settings = useSettings();
   const [packs, setPacks] = useState<string[]>([]);
+  const update = useUpdate((s) => s.view);
 
   useEffect(() => {
     fetch('/api/sounds')
@@ -49,6 +52,19 @@ export function SettingsScreen({ onBack }: SettingsScreenProps) {
       </header>
 
       <main className={styles.content}>
+        <Group
+          id="update"
+          title="Updates"
+          summary={
+            update?.available
+              ? `Version ${update.latest} ist verfügbar`
+              : `Installiert: Version ${update?.current ?? '–'}`
+          }
+          defaultOpen={update?.available ?? false}
+        >
+          <UpdateSection />
+        </Group>
+
         <Group
           id="source"
           title="Wurfquelle"
