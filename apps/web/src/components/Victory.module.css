@@ -237,16 +237,29 @@
   }
 }
 
+/* One wide main button; the two others sit below it as equal, clearly visible buttons. */
 .buttons {
   display: grid;
-  justify-items: center;
   gap: var(--space-2);
+  width: min(520px, 100%);
   margin-top: var(--space-4);
   animation: rise 0.6s var(--ease) 0.8s both;
 }
+.buttons > button {
+  width: 100%;
+}
 .secondary {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--space-1) var(--space-4);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
+.secondary button {
+  min-height: 44px;
+  background: rgb(255 255 255 / 0.08);
+  border-color: rgb(255 255 255 / 0.22);
+  color: var(--text);
+}
+.secondary button:hover:not(:disabled) {
+  background: rgb(255 255 255 / 0.16);
+  border-color: rgb(255 255 255 / 0.4);
 }

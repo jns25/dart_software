@@ -157,10 +157,10 @@ export function Victory({ state, color, onRematch, onNewGame, onUndo }: VictoryP
             Nochmal mit gleichen Einstellungen
           </button>
           <div className={styles.secondary}>
-            <button type="button" className={`${ui.button} ${ui.quiet}`} onClick={onNewGame}>
+            <button type="button" className={ui.button} onClick={onNewGame}>
               Neues Spiel
             </button>
-            <button type="button" className={`${ui.button} ${ui.quiet}`} onClick={onUndo}>
+            <button type="button" className={ui.button} onClick={onUndo}>
               Letzten Dart zurücknehmen
             </button>
           </div>
