@@ -30,18 +30,12 @@
   border-color: transparent;
   color: var(--accent-contrast);
   font-weight: 600;
-  box-shadow:
-    0 1px 0 rgb(255 255 255 / 0.25) inset,
-    0 10px 24px -12px var(--accent);
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.18) inset;
 }
 .primary:hover:not(:disabled) {
   background: var(--accent-grad);
   border-color: transparent;
-  filter: brightness(1.1);
-  transform: translateY(-1px);
-  box-shadow:
-    0 1px 0 rgb(255 255 255 / 0.25) inset,
-    0 14px 28px -12px var(--accent);
+  filter: brightness(1.08);
 }
 
 .danger {
@@ -100,7 +94,7 @@
 }
 select.input {
   appearance: none;
-  padding-right: 34px;
+  padding-right: 36px;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%238e9c9b' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 12px center;

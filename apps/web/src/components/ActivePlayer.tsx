@@ -15,7 +15,7 @@ interface ActivePlayerProps {
 function statusOf(state: MatchState, turn: TurnRecord): { text: string; tone: string } | null {
   if (state.phase === 'finished') return null;
   if (turn.endReason === 'bust') return { text: 'Überworfen', tone: 'bad' };
-  if (turn.endReason === 'checkout') return { text: 'Checkout!', tone: 'good' };
+  if (turn.endReason === 'checkout') return { text: 'Checkout', tone: 'good' };
   if (state.phase === 'awaiting-takeout') return { text: 'Darts ziehen', tone: 'info' };
   return null;
 }

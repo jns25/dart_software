@@ -55,9 +55,9 @@ p.hint {
   flex-direction: column;
   gap: var(--space-3);
   padding: var(--space-4) var(--space-5);
-  background: color-mix(in srgb, var(--accent) 10%, var(--surface-2));
-  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line));
-  border-left: 5px solid var(--accent-strong);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--accent-strong);
   border-radius: var(--radius-m);
   animation: rise 360ms var(--ease) both;
 }
@@ -90,7 +90,7 @@ p.hint {
   gap: var(--space-2);
 }
 .bar {
-  height: 10px;
+  height: 8px;
   overflow: hidden;
   background: var(--surface-1);
   border-radius: 5px;

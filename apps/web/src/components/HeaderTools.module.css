@@ -7,8 +7,8 @@
 .icon {
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
+  width: 40px;
+  height: 40px;
   background: var(--surface-1);
   border: 1px solid var(--line);
   border-radius: 50%;
@@ -32,7 +32,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 38px;
+  min-height: 40px;
   padding: 0 var(--space-3);
   border: 1px solid transparent;
   border-radius: var(--radius-s);
@@ -52,25 +52,9 @@
 
 .dot {
   display: inline-block;
-  width: 9px;
-  height: 9px;
-  margin-left: 7px;
+  width: 8px;
+  height: 8px;
+  margin-left: 8px;
   background: var(--accent-strong);
   border-radius: 50%;
-  box-shadow: 0 0 0 0 var(--accent-strong);
-  animation: ping 2.4s ease-out infinite;
-}
-@keyframes ping {
-  0% {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent-strong) 70%, transparent);
-  }
-  70%,
-  100% {
-    box-shadow: 0 0 0 9px transparent;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .dot {
-    animation: none;
-  }
 }

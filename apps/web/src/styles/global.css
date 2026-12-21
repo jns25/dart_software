@@ -18,9 +18,7 @@ body,
 }
 
 body {
-  background:
-    radial-gradient(1100px 700px at 72% 48%, var(--glow-bg-1), transparent 62%),
-    radial-gradient(800px 520px at 0% 0%, var(--glow-bg-2), transparent 60%), var(--bg);
+  background: var(--bg);
   color: var(--text);
   font-family: var(--font-text);
   font-size: calc(16px * var(--scale));
@@ -28,21 +26,6 @@ body {
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
   overflow: hidden;
-}
-
-/* Faint dartboard rings behind everything: the one decorative touch of the whole app. */
-#root::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background: repeating-radial-gradient(
-    circle at 72% 48%,
-    transparent 0 54px,
-    var(--ring-line) 54px 56px
-  );
-  mask-image: radial-gradient(circle at 72% 48%, #000 0, transparent 70%);
 }
 
 button,

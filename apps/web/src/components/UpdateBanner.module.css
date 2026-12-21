@@ -5,13 +5,9 @@
   max-width: 1280px;
   margin: 0 auto var(--space-5);
   padding: var(--space-3) var(--space-4) var(--space-3) var(--space-5);
-  background: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--accent) 26%, var(--surface-1)),
-    var(--surface-1) 75%
-  );
-  border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--line));
-  border-left: 5px solid var(--accent-strong);
+  background: var(--surface-1);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--accent-strong);
   border-radius: var(--radius-m);
   box-shadow: var(--shadow-card);
   animation: drop 520ms var(--ease) both;
@@ -20,7 +16,6 @@
 .icon {
   flex: none;
   color: var(--accent-strong);
-  animation: nudge 2.4s ease-in-out 700ms infinite;
 }
 
 .text {
@@ -42,7 +37,7 @@
 
 .action {
   flex: none;
-  padding: 10px 20px;
+  padding: 12px 20px;
   background: var(--accent-grad);
   border-radius: 11px;
   color: var(--accent-contrast);
@@ -70,20 +65,5 @@
   from {
     opacity: 0;
     transform: translateY(-12px);
-  }
-}
-@keyframes nudge {
-  0%,
-  70%,
-  100% {
-    transform: translateY(0);
-  }
-  35% {
-    transform: translateY(3px);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .icon {
-    animation: none;
   }
 }

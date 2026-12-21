@@ -278,7 +278,6 @@ export function SourceSection() {
             data-ok={result.ok}
             data-testid="autodarts-result"
           >
-            {result.ok ? '✓ ' : '✗ '}
             {result.detail}
           </p>
         )}

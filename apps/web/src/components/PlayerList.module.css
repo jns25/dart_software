@@ -11,7 +11,7 @@
   gap: var(--space-2);
   min-height: 0;
   margin: 0;
-  /* Room for the raised active row and its glow, so no horizontal scrollbar appears. */
+  /* Room for the shifted active row, so no horizontal scrollbar appears. */
   padding: var(--space-1) var(--space-3) var(--space-2) var(--space-1);
   overflow: hidden auto;
   list-style: none;
@@ -27,12 +27,8 @@
   align-items: center;
   column-gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
-  background: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--player) 12%, var(--surface-1)),
-    var(--surface-1) 65%
-  );
-  border-left: 5px solid var(--player);
+  background: var(--surface-1);
+  border-left: 4px solid var(--player);
   border-radius: 0 var(--radius-s) var(--radius-s) 0;
   transition:
     background var(--dur-mid),
@@ -41,19 +37,12 @@
 }
 
 .active {
-  background: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--player) 38%, var(--surface-2)),
-    var(--surface-2) 80%
-  );
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--player) 70%, transparent),
-    0 10px 30px -10px color-mix(in srgb, var(--player) 70%, transparent);
-  transform: translateX(6px);
+  background: var(--surface-3);
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.1) inset;
+  transform: translateX(4px);
 }
 .active .remaining {
-  color: #fff;
-  text-shadow: 0 0 22px color-mix(in srgb, var(--player) 70%, transparent);
+  color: var(--text);
 }
 
 .done {
@@ -72,7 +61,7 @@
 .remaining {
   grid-area: remaining;
   font-family: var(--font-display);
-  font-weight: 700;
+  font-weight: 600;
   font-size: 2.4rem;
   line-height: 1;
 }

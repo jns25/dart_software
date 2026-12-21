@@ -4,7 +4,7 @@
   padding: var(--space-4);
   background: var(--surface-2);
   border: 1px solid var(--line);
-  border-left: 5px solid var(--player);
+  border-left: 4px solid var(--player);
   border-radius: 0 var(--radius-m) var(--radius-m) 0;
   animation: open 280ms var(--ease) both;
 }
