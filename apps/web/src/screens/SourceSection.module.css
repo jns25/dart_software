@@ -1,0 +1,180 @@
+/* Wurfquelle: three blocks (source, live feed, login) separated by hairlines, one rhythm inside. */
+.section {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.block {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.block + .block {
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--line);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.heading {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.note {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+/* A status in one line: a dot says whether it is fine, the text says what it is. */
+.status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: 0.9rem;
+}
+.dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  background: var(--success);
+  border-radius: 50%;
+}
+.status[data-ok='false'] .dot {
+  background: var(--warning);
+}
+
+/* The four counters of the live feed. */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: var(--line);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  overflow: hidden;
+}
+.stats li {
+  display: grid;
+  gap: 2px;
+  padding: var(--space-3);
+  background: var(--surface-1);
+}
+.stats strong {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.6rem;
+  line-height: 1;
+}
+.stats span {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+.stats [data-warn='true'] strong {
+  color: var(--warning);
+}
+
+.log {
+  display: grid;
+  max-height: 200px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+}
+.log li {
+  display: grid;
+  grid-template-columns: 12ch 1fr;
+  align-items: baseline;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  font-size: 0.85rem;
+}
+.log li + li {
+  border-top: 1px solid var(--line);
+}
+.log time {
+  color: var(--text-muted);
+}
+.log code {
+  overflow: hidden;
+  font-size: 0.8rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.download {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  color: var(--text);
+  font-size: 0.9rem;
+}
+
+.credentials {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3) var(--space-4);
+}
+.full {
+  grid-column: 1 / -1;
+}
+.field {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.fieldLabel {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.actions .spacer {
+  flex: 1;
+}
+
+.help {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+.help summary {
+  width: fit-content;
+  cursor: pointer;
+}
+.help summary:hover {
+  color: var(--text);
+}
+.help ul {
+  margin: var(--space-2) 0 0;
+  padding-left: var(--space-4);
+  display: grid;
+  gap: var(--space-1);
+}
+
+@media (max-width: 640px) {
+  .credentials {
+    grid-template-columns: 1fr;
+  }
+  .stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

@@ -3,7 +3,7 @@ import type { FormEvent } from 'react';
 import ui from '../components/ui.module.css';
 import { relativeTime } from '../lib/format';
 import { useApp } from '../lib/socket';
-import styles from './SettingsScreen.module.css';
+import styles from './SourceSection.module.css';
 
 type SourceKind = 'simulator' | 'autodarts';
 
@@ -48,36 +48,53 @@ function LiveMonitor() {
 
   if (!log) return null;
   const { counts } = log;
+  const stats = [
+    { label: 'Nachrichten', value: counts.messages, warn: false },
+    { label: 'Würfe', value: counts.throws, warn: false },
+    { label: 'Takeouts', value: counts.takeouts, warn: false },
+    { label: 'Nicht erkannt', value: counts.ignored, warn: counts.ignored > 0 },
+  ];
   return (
-    <div className={styles.field} data-testid="live-monitor">
-      <span className={styles.label}>Live-Mitschnitt von Autodarts</span>
-      <p className={styles.result} role="status" data-testid="live-counts">
-        {counts.messages} Nachrichten: {counts.throws} mit Wurf, {counts.takeouts} Takeout,{' '}
-        {counts.ignored} nicht erkannt
-      </p>
+    <div className={styles.block} data-testid="live-monitor">
+      <div className={styles.head}>
+        <h3 className={styles.heading}>Live-Mitschnitt</h3>
+        <a
+          className={`${ui.button} ${styles.download}`}
+          href="/api/source/raw"
+          download
+          data-testid="live-download"
+        >
+          Mitschnitt herunterladen
+        </a>
+      </div>
+      <ul className={styles.stats} aria-label="Zähler" data-testid="live-counts">
+        {stats.map((stat) => (
+          <li key={stat.label} data-warn={stat.warn}>
+            <strong>{stat.value}</strong>
+            <span>{stat.label}</span>
+          </li>
+        ))}
+      </ul>
       {log.recent.length === 0 ? (
-        <span className={styles.hint}>
+        <p className={styles.note}>
           Noch nichts angekommen. Wirf einen Dart oder starte ein Spiel bei Autodarts.
-        </span>
+        </p>
       ) : (
-        <ol className={`${styles.backups} ${styles.log}`} aria-label="Letzte Nachrichten">
+        <ol className={styles.log} aria-label="Letzte Nachrichten">
           {[...log.recent].reverse().map((entry, index) => (
             <li key={`${entry.at}-${index}`} title={entry.text}>
-              <span>
-                {new Date(entry.at).toLocaleTimeString('de-DE')} · {entry.kind}
-              </span>
+              <time dateTime={entry.at}>
+                {new Date(entry.at).toLocaleTimeString('de-DE')} {entry.kind}
+              </time>
               <code>{entry.text.slice(0, 90)}</code>
             </li>
           ))}
         </ol>
       )}
-      <a className={ui.button} href="/api/source/raw" download data-testid="live-download">
-        Mitschnitt herunterladen (letzte 300 Nachrichten)
-      </a>
-      <span className={styles.hint}>
-        Nicht erkannt heißt: Willy Pally versteht die Nachricht nicht. Fahre mit der Maus über eine
-        Zeile für den ganzen Text. Alles wird 14 Tage lang in der Datenbank mitgeschrieben.
-      </span>
+      <p className={styles.note}>
+        „Nicht erkannt“ sind Nachrichten, die Willy Pally nicht versteht. Der Mitschnitt (die
+        letzten 300 Nachrichten) wird 14 Tage lang in der Datenbank gespeichert.
+      </p>
     </div>
   );
 }
@@ -169,8 +186,8 @@ export function SourceSection() {
 
   return (
     <section className={styles.section} data-testid="source">
-      <div className={styles.field}>
-        <span className={styles.label}>Woher kommen die Würfe?</span>
+      <div className={styles.block}>
+        <h3 className={styles.heading}>Woher kommen die Würfe?</h3>
         <div className={ui.segmented} role="group" aria-label="Wurfquelle">
           <button
             type="button"
@@ -192,61 +209,84 @@ export function SourceSection() {
           </button>
         </div>
         {component && (
-          <p className={styles.result} role="status" data-testid="source-status">
-            {component.connected ? 'Verbunden' : 'Nicht verbunden'}: {component.detail}
-            {component.connected && ` · letzte Nachricht ${relativeTime(component.lastMessageAt)}`}
+          <p
+            className={styles.status}
+            role="status"
+            data-ok={component.connected}
+            data-testid="source-status"
+          >
+            <span className={styles.dot} aria-hidden="true" />
+            <span>
+              {component.connected ? 'Verbunden' : 'Nicht verbunden'}: {component.detail}
+              {component.connected &&
+                ` · letzte Nachricht ${relativeTime(component.lastMessageAt)}`}
+            </span>
           </p>
         )}
-        <span className={styles.hint}>
-          Der Simulator zeigt das Bedienfeld zum Probewerfen im Spiel. Spiele, die du damit machst,
-          landen in derselben Datenbank, die Würfe sind aber als „simulator“ gekennzeichnet.
-        </span>
+        {info.active === 'simulator' && (
+          <p className={styles.note}>
+            Der Simulator zeigt im Spiel ein Bedienfeld zum Probewerfen. Seine Würfe landen in
+            derselben Datenbank und sind als „simulator“ gekennzeichnet.
+          </p>
+        )}
       </div>
 
       {info.active === 'autodarts' && <LiveMonitor />}
 
-      <form className={styles.field} onSubmit={save} aria-label="Autodarts-Zugangsdaten">
-        <span className={styles.label}>Autodarts-Zugangsdaten</span>
-        <label className={styles.field}>
-          <span className={styles.hint}>E-Mail</span>
-          <input
-            className={ui.input}
-            type="email"
-            autoComplete="off"
-            value={email}
-            disabled={locked}
-            onChange={(event) => setEmail(event.target.value)}
-            data-testid="autodarts-email"
-          />
-        </label>
-        <label className={styles.field}>
-          <span className={styles.hint}>Passwort</span>
-          <input
-            className={ui.input}
-            type="password"
-            autoComplete="new-password"
-            value={password}
-            placeholder={info.autodarts.hasPassword ? 'gespeichert (leer lassen zum Behalten)' : ''}
-            disabled={locked}
-            onChange={(event) => setPassword(event.target.value)}
-            data-testid="autodarts-password"
-          />
-        </label>
-        <label className={styles.field}>
-          <span className={styles.hint}>Board-ID</span>
-          <input
-            className={ui.input}
-            type="text"
-            autoComplete="off"
-            spellCheck={false}
-            value={boardId}
-            disabled={locked}
-            onChange={(event) => setBoardId(event.target.value)}
-            data-testid="autodarts-board"
-          />
-        </label>
+      <form className={styles.block} onSubmit={save} aria-label="Autodarts-Zugangsdaten">
+        <h3 className={styles.heading}>Autodarts-Zugangsdaten</h3>
+        <div className={styles.credentials}>
+          <label className={styles.field}>
+            <span className={styles.fieldLabel}>E-Mail</span>
+            <input
+              className={ui.input}
+              type="email"
+              autoComplete="off"
+              value={email}
+              disabled={locked}
+              onChange={(event) => setEmail(event.target.value)}
+              data-testid="autodarts-email"
+            />
+          </label>
+          <label className={styles.field}>
+            <span className={styles.fieldLabel}>Passwort</span>
+            <input
+              className={ui.input}
+              type="password"
+              autoComplete="new-password"
+              value={password}
+              placeholder={info.autodarts.hasPassword ? 'gespeichert' : ''}
+              disabled={locked}
+              onChange={(event) => setPassword(event.target.value)}
+              data-testid="autodarts-password"
+            />
+          </label>
+          <label className={`${styles.field} ${styles.full}`}>
+            <span className={styles.fieldLabel}>
+              Board-ID (auf play.autodarts.io unter „Meine Boards“)
+            </span>
+            <input
+              className={ui.input}
+              type="text"
+              autoComplete="off"
+              spellCheck={false}
+              value={boardId}
+              disabled={locked}
+              onChange={(event) => setBoardId(event.target.value)}
+              data-testid="autodarts-board"
+            />
+          </label>
+        </div>
 
-        <div className={ui.row}>
+        <div className={styles.actions}>
+          <button
+            type="submit"
+            className={`${ui.button} ${ui.primary}`}
+            disabled={locked || !complete || busy !== null || !info.autodarts.canSave}
+            data-testid="autodarts-save"
+          >
+            Speichern
+          </button>
           <button
             type="button"
             className={ui.button}
@@ -256,44 +296,49 @@ export function SourceSection() {
           >
             {busy === 'test' ? 'Teste …' : 'Verbindung testen'}
           </button>
-          <button
-            type="submit"
-            className={ui.button}
-            disabled={locked || !complete || busy !== null || !info.autodarts.canSave}
-            data-testid="autodarts-save"
-          >
-            Speichern
-          </button>
           {info.autodarts.hasPassword && !locked && (
-            <button type="button" className={ui.button} disabled={busy !== null} onClick={forget}>
-              Zugangsdaten löschen
-            </button>
+            <>
+              <span className={styles.spacer} />
+              <button
+                type="button"
+                className={`${ui.button} ${ui.quiet}`}
+                disabled={busy !== null}
+                onClick={forget}
+              >
+                Zugangsdaten löschen
+              </button>
+            </>
           )}
         </div>
 
         {result && (
           <p
-            className={styles.result}
+            className={styles.status}
             role="status"
             data-ok={result.ok}
             data-testid="autodarts-result"
           >
-            {result.ok ? '✓ ' : '✗ '}
-            {result.detail}
+            <span className={styles.dot} aria-hidden="true" />
+            <span>{result.detail}</span>
           </p>
         )}
         {locked && (
-          <span className={styles.hint}>
+          <p className={styles.note}>
             Die Zugangsdaten kommen aus den Umgebungsvariablen WP_AUTODARTS_* und lassen sich hier
             nicht ändern.
-          </span>
+          </p>
         )}
-        <span className={styles.hint}>
-          Die Board-ID findest du auf play.autodarts.io unter „Meine Boards“. Konten mit
-          Zwei-Faktor-Anmeldung funktionieren nicht. Das Passwort liegt nur als Datei im Datenordner
-          (<code>autodarts.json</code>), nicht in der Datenbank, und taucht weder in Exporten noch
-          in Sicherungen auf. Der Test speichert nichts und stört eine laufende Verbindung nicht.
-        </span>
+        <details className={styles.help}>
+          <summary>Hinweise zu den Zugangsdaten</summary>
+          <ul>
+            <li>Konten mit Zwei-Faktor-Anmeldung funktionieren nicht.</li>
+            <li>
+              Das Passwort liegt nur als Datei im Datenordner (<code>autodarts.json</code>), nicht
+              in der Datenbank, in Exporten oder in Sicherungen.
+            </li>
+            <li>Der Test speichert nichts und stört eine laufende Verbindung nicht.</li>
+          </ul>
+        </details>
       </form>
     </section>
   );
