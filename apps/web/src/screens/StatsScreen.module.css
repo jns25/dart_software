@@ -3,6 +3,7 @@
   grid-template-rows: auto 1fr;
   height: 100%;
   min-height: 0;
+  animation: enter 380ms var(--ease) both;
 }
 
 .header {
@@ -24,6 +25,9 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
   padding: var(--space-5);
   overflow-y: auto;
 }
@@ -61,6 +65,15 @@
   flex-direction: column;
   gap: var(--space-3);
   min-width: 0;
+  padding: var(--space-5);
+  background: linear-gradient(
+    180deg,
+    var(--surface-1),
+    color-mix(in srgb, var(--surface-1) 72%, var(--bg))
+  );
+  border: 1px solid var(--line);
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow-card);
 }
 
 .heading {
@@ -136,4 +149,11 @@
 .board {
   width: min(100%, 440px);
   aspect-ratio: 1;
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
 }

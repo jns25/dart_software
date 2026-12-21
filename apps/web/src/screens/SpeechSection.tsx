@@ -37,11 +37,7 @@ export function SpeechSection() {
   const chosen = pickVoice(voices, speech.voice);
 
   return (
-    <section className={styles.section} aria-labelledby="speech-title">
-      <h2 id="speech-title" className={styles.heading}>
-        Sprecher
-      </h2>
-
+    <section className={styles.section}>
       {!announcer.available && (
         <p className={styles.warning}>Dieser Browser kann nicht sprechen.</p>
       )}

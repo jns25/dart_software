@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import type * as Synth from '../src/audio/synth';
-import { openStartScreen, startMatch, takeout, throwDart, turn } from './helpers';
+import { openGroup, openStartScreen, startMatch, takeout, throwDart, turn } from './helpers';
 
 // Einstellungen liegen jetzt auch auf dem Server: jeder Test beginnt mit den Standardwerten.
 test.beforeEach(async ({ request }) => {
@@ -103,6 +103,8 @@ test('Einstellungen: Ton stumm, Farbschema und Markierfarbe bleiben erhalten', a
   await page.getByRole('link', { name: 'Einstellungen' }).click();
   await expect(page.getByRole('heading', { name: 'Einstellungen' })).toBeVisible();
 
+  await openGroup(page, 'look');
+  await openGroup(page, 'sound');
   await page.getByRole('button', { name: 'Hell' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   await page.getByRole('button', { name: 'Türkis' }).click();
@@ -221,6 +223,7 @@ test('Sprecher-Einstellungen: Stimme, Probe und eigener Wortlaut', async ({ page
   const spoken = await recordSpeech(page);
   await openStartScreen(page);
   await page.getByRole('link', { name: 'Einstellungen' }).click();
+  await openGroup(page, 'speech');
 
   await expect(page.getByRole('option', { name: /Test Deutsch/ })).toHaveCount(2); // automatisch + Stimme
   await page.getByRole('button', { name: 'Probe sprechen' }).click();
@@ -246,6 +249,7 @@ test('Einstellungen liegen auf dem Server und gelten auch in einem frischen Brow
 }) => {
   await openStartScreen(page);
   await page.getByRole('link', { name: 'Einstellungen' }).click();
+  await openGroup(page, 'look');
   await page.getByRole('button', { name: 'Hell' }).click();
   await expect
     .poll(async () => (await (await request.get('/api/settings')).json()).theme)
@@ -284,6 +288,7 @@ test('Spielvorlagen: speichern, anwenden, löschen', async ({ page }) => {
 test('Daten: Sicherung anlegen, Export und Import ohne Doppelte', async ({ page, request }) => {
   await openStartScreen(page);
   await page.getByRole('link', { name: 'Einstellungen' }).click();
+  await openGroup(page, 'data');
   await page.getByRole('button', { name: 'Jetzt sichern' }).click();
   await expect(page.getByTestId('backups')).toContainText('Von Hand');
 

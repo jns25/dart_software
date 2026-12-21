@@ -1,28 +1,37 @@
-/* Design tokens. Dark by default; the light theme only swaps these values. */
+/*
+ * Design tokens. The look comes from the board itself: wire-black ink, cream singles,
+ * board green for "go", board red for danger and decoration, gold for winners and hits.
+ * Dark by default; the light theme only swaps these values.
+ */
 :root {
-  --bg: #060a11;
-  --surface-1: #0e1621;
-  --surface-2: #15202f;
-  --surface-3: #1f2e44;
-  --line: #22344b;
-  --text: #e8eef5;
-  --text-muted: #8a9bb0;
-  --accent: #2f7df6;
-  --accent-strong: #62a0ff;
-  --accent-grad: linear-gradient(135deg, #3b86ff 0%, #5b5cf6 100%);
+  --bg: #070b0c;
+  --surface-1: #0e1517;
+  --surface-2: #151e21;
+  --surface-3: #1f2b2f;
+  --line: #243338;
+  --text: #edeee6;
+  --text-muted: #8e9c9b;
+  --cream: #ece3c8;
+  /* Selected state of segmented controls and tiles: a cream board segment. */
+  --pick-bg: var(--cream);
+  --pick-text: #1b1a14;
+  --accent: #2b9b68;
+  --accent-strong: #4fd08f;
+  --accent-grad: linear-gradient(180deg, #34ab76 0%, #1f8153 100%);
+  --accent-contrast: #ffffff;
   --gold: #ffc93c;
   --gold-grad: linear-gradient(180deg, #fff1a8 0%, #ffc93c 55%, #f29a1a 100%);
-  --glow-bg-1: rgb(47 125 246 / 0.16);
-  --glow-bg-2: rgb(229 56 59 / 0.09);
+  --glow-bg-1: rgb(43 155 104 / 0.13);
+  --glow-bg-2: rgb(200 56 58 / 0.09);
   --ring-line: rgb(255 255 255 / 0.028);
-  --shadow-panel: 0 24px 60px -20px rgb(0 0 0 / 0.7);
-  --accent-contrast: #ffffff;
+  --shadow-panel: 0 24px 60px -24px rgb(0 0 0 / 0.75);
+  --shadow-card: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 18px 40px -26px rgb(0 0 0 / 0.8);
   --mark: #f6c744; /* hit marker, adjustable in the settings */
   --danger: #ef5350;
   --success: #34c47c;
   --warning: #f0a93c;
 
-  --board-surround: #0d141c;
+  --board-surround: #0a1013;
   --board-black: #1a2029;
   --board-cream: #e7dcc0;
   --board-red: #c8383a;
@@ -35,6 +44,7 @@
 
   --radius-s: 8px;
   --radius-m: 14px;
+  --radius-l: 20px;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -44,26 +54,31 @@
 
   --dur-fast: 150ms;
   --dur-mid: 260ms;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
 
   /* Distance-to-board scaling (TV mode): multiplies the base text size. */
   --scale: 1;
 }
 
 :root[data-theme='light'] {
-  --bg: #eef2f7;
-  --surface-1: #ffffff;
-  --surface-2: #e4eaf2;
-  --surface-3: #d3dce8;
-  --line: #c3cfdd;
-  --text: #0f1b2a;
-  --text-muted: #4f6176;
-  --accent: #1f64d8;
-  --accent-strong: #1f64d8;
-  --glow-bg-1: rgb(31 100 216 / 0.1);
-  --glow-bg-2: rgb(229 56 59 / 0.06);
-  --ring-line: rgb(15 27 42 / 0.05);
-  --shadow-panel: 0 24px 50px -24px rgb(15 27 42 / 0.35);
-  --board-surround: #dfe6ef;
-  --board-number: #26364a;
+  --bg: #eeebdf;
+  --surface-1: #fbf9f2;
+  --surface-2: #e8e4d5;
+  --surface-3: #d9d4c1;
+  --line: #cbc5ae;
+  --text: #1a1f1b;
+  --text-muted: #5a655d;
+  --cream: #ece3c8;
+  --pick-bg: #1f2a24;
+  --pick-text: #f3efe0;
+  --accent: #1f7a4f;
+  --accent-strong: #1f7a4f;
+  --glow-bg-1: rgb(31 122 79 / 0.1);
+  --glow-bg-2: rgb(200 56 58 / 0.06);
+  --ring-line: rgb(26 31 27 / 0.05);
+  --shadow-panel: 0 24px 50px -24px rgb(26 31 27 / 0.35);
+  --shadow-card: 0 1px 0 rgb(255 255 255 / 0.7) inset, 0 14px 30px -22px rgb(26 31 27 / 0.4);
+  --board-surround: #d9d6c8;
+  --board-number: #2a332c;
   --board-wire: #7a8696;
 }

@@ -103,15 +103,12 @@ export function DataSection() {
   }
 
   return (
-    <section className={styles.section} aria-labelledby="data-title">
-      <h2 id="data-title" className={styles.heading}>
-        Daten
-      </h2>
+    <section className={styles.section}>
+      {' '}
       <p className={styles.hint}>
         Alles liegt in einer Datenbank außerhalb des Programmordners und übersteht Updates. Vor
         jedem Update und einmal am Tag wird automatisch gesichert; die letzten 30 bleiben erhalten.
       </p>
-
       <div className={styles.field}>
         <span className={styles.label}>Export und Import</span>
         <div className={ui.row}>
@@ -153,7 +150,6 @@ export function DataSection() {
           </p>
         )}
       </div>
-
       <div className={styles.field}>
         <span className={styles.label}>Sicherungen ({backups.length})</span>
         <div className={ui.row}>

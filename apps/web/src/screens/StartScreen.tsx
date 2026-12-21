@@ -1,10 +1,12 @@
 import type { X01Config } from '@willy-pally/engine';
-import type { Snapshot } from '@willy-pally/protocol';
+import type { Player, Snapshot } from '@willy-pally/protocol';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { FormEvent } from 'react';
+import type { FormEvent, ReactNode } from 'react';
 import { HeaderTools } from '../components/HeaderTools';
+import { PlayerEditor } from '../components/PlayerEditor';
 import { SimulatorPanel } from '../components/SimulatorPanel';
 import ui from '../components/ui.module.css';
+import { send } from '../lib/api';
 import { useSettings } from '../lib/settings';
 import { useApp } from '../lib/socket';
 import styles from './StartScreen.module.css';
@@ -26,12 +28,11 @@ const ORDER_LABEL = {
 } as const;
 
 async function addPlayer(name: string): Promise<void> {
-  const response = await fetch('/api/players', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ name }),
-  });
-  if (!response.ok) throw new Error('Spieler konnte nicht angelegt werden');
+  try {
+    await send('/api/players', 'POST', { name });
+  } catch {
+    throw new Error('Spieler konnte nicht angelegt werden');
+  }
 }
 
 interface Template {
@@ -49,6 +50,97 @@ function shuffled<T>(items: T[]): T[] {
   return copy;
 }
 
+function Pencil() {
+  return (
+    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+      <path
+        d="M4 20h4L19 9a2.8 2.8 0 00-4-4L4 16v4z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+/** One row of the game setup: a label on the left, the control on the right. */
+function Option({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className={styles.option}>
+      <span className={styles.optionLabel}>{label}</span>
+      <div className={styles.optionControl}>{children}</div>
+    </div>
+  );
+}
+
+function Segments<T extends string | number>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: T;
+  options: { value: T; label: string; title?: string }[];
+  onChange: (value: T) => void;
+}) {
+  return (
+    <div className={ui.segmented} role="group" aria-label={label}>
+      {options.map((option) => (
+        <button
+          key={String(option.value)}
+          type="button"
+          title={option.title}
+          aria-pressed={value === option.value}
+          onClick={() => onChange(option.value)}
+        >
+          {option.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function Stepper({
+  label,
+  value,
+  min,
+  onChange,
+}: {
+  label: string;
+  value: number;
+  min: number;
+  onChange: (value: number) => void;
+}) {
+  return (
+    <div className={styles.stepper} role="group" aria-label={label}>
+      <button
+        type="button"
+        onClick={() => onChange(Math.max(min, value - 1))}
+        disabled={value <= min}
+        aria-label={`${label} verringern`}
+      >
+        −
+      </button>
+      <output aria-live="polite" data-testid="stepper-value">
+        {value}
+      </output>
+      <button type="button" onClick={() => onChange(value + 1)} aria-label={`${label} erhöhen`}>
+        +
+      </button>
+    </div>
+  );
+}
+
+function Avatar({ player }: { player: Player }) {
+  return (
+    <span className={styles.avatar} aria-hidden="true">
+      {player.name.trim().charAt(0).toUpperCase()}
+    </span>
+  );
+}
+
 /** Pick players, set their order and the game settings, then start. */
 export function StartScreen({ snapshot, onStarted }: StartScreenProps) {
   const settings = useSettings();
@@ -59,6 +151,7 @@ export function StartScreen({ snapshot, onStarted }: StartScreenProps) {
   );
   const [lineup, setLineup] = useState<string[]>(settings.lastLineup);
   const [newName, setNewName] = useState('');
+  const [editing, setEditing] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
   const [templates, setTemplates] = useState<Template[]>([]);
   const [templateName, setTemplateName] = useState('');
@@ -103,10 +196,15 @@ export function StartScreen({ snapshot, onStarted }: StartScreenProps) {
     () => snapshot?.players.filter((p) => p.archivedAt === null) ?? [],
     [snapshot],
   );
+  const removed = useMemo(
+    () => snapshot?.players.filter((p) => p.archivedAt !== null) ?? [],
+    [snapshot],
+  );
   const byId = useMemo(() => new Map(players.map((p) => [p.id, p])), [players]);
   // Players that were archived or removed since the last game drop out of the lineup.
   const order = lineup.filter((id) => byId.has(id));
   const pool = players.filter((p) => !order.includes(p.id));
+  const editedPlayer = editing ? (byId.get(editing) ?? null) : null;
   const connection = snapshot?.connection;
   const canStart = !!connection?.canStart && order.length > 0 && !starting;
   const blockedReason = !snapshot
@@ -127,6 +225,10 @@ export function StartScreen({ snapshot, onStarted }: StartScreenProps) {
     setLineup(next);
   }
 
+  function toggleEdit(id: string) {
+    setEditing((current) => (current === id ? null : id));
+  }
+
   async function submitPlayer(event: FormEvent) {
     event.preventDefault();
     const name = newName.trim();
@@ -136,6 +238,15 @@ export function StartScreen({ snapshot, onStarted }: StartScreenProps) {
       setNewName('');
     } catch (error) {
       pushToast('error', error instanceof Error ? error.message : 'Fehler beim Anlegen');
+    }
+  }
+
+  async function restore(player: Player) {
+    try {
+      await send(`/api/players/${player.id}/unarchive`, 'POST');
+      pushToast('info', `„${player.name}“ ist wieder da`);
+    } catch (error) {
+      pushToast('error', error instanceof Error ? error.message : 'Das hat nicht geklappt');
     }
   }
 
@@ -157,6 +268,10 @@ export function StartScreen({ snapshot, onStarted }: StartScreenProps) {
     }
   }
 
+  const legs = `${config.legsToWin} ${config.legsToWin === 1 ? 'Leg' : 'Legs'}`;
+  const sets = config.setsToWin ? `, ${config.setsToWin} Sätze` : '';
+  const summary = `${config.startScore} · ${OUT_LABEL[config.outRule]} · ${legs}${sets} · ${order.length} Spieler`;
+
   return (
     <div className={styles.screen}>
       <header className={styles.header}>
@@ -165,321 +280,369 @@ export function StartScreen({ snapshot, onStarted }: StartScreenProps) {
       </header>
 
       <main className={styles.content}>
-        <section className={styles.column} aria-labelledby="players-title">
-          <h2 id="players-title" className={styles.heading}>
-            Spieler
-          </h2>
+        <div className={styles.grid}>
+          <section className={styles.card} aria-labelledby="players-title">
+            <h2 id="players-title" className={styles.heading}>
+              Spieler
+            </h2>
 
-          <h3 className={styles.sub}>Reihenfolge ({order.length})</h3>
-          {order.length === 0 ? (
-            <p className={styles.empty}>Tippe unten auf einen Spieler, um ihn aufzustellen.</p>
-          ) : (
-            <ol className={styles.lineup} data-testid="lineup">
-              {order.map((id, index) => {
-                const player = byId.get(id)!;
-                return (
-                  <li
-                    key={id}
-                    className={styles.line}
-                    style={{ ['--player' as string]: player.color }}
-                  >
-                    <span className={styles.pos}>{index + 1}</span>
-                    <span className={styles.lineName}>{player.name}</span>
-                    <button
-                      type="button"
-                      className={`${ui.button} ${ui.quiet}`}
-                      onClick={() => move(index, -1)}
-                      disabled={index === 0}
-                      aria-label={`${player.name} nach oben`}
+            <h3 className={styles.sub}>Reihenfolge ({order.length})</h3>
+            {order.length === 0 ? (
+              <p className={styles.empty}>Tippe unten auf einen Spieler, um ihn aufzustellen.</p>
+            ) : (
+              <ol className={styles.lineup} data-testid="lineup">
+                {order.map((id, index) => {
+                  const player = byId.get(id)!;
+                  return (
+                    <li
+                      key={id}
+                      className={styles.line}
+                      data-editing={editing === id}
+                      style={{ ['--player' as string]: player.color }}
                     >
-                      ↑
-                    </button>
-                    <button
-                      type="button"
-                      className={`${ui.button} ${ui.quiet}`}
-                      onClick={() => move(index, 1)}
-                      disabled={index === order.length - 1}
-                      aria-label={`${player.name} nach unten`}
-                    >
-                      ↓
-                    </button>
-                    <button
-                      type="button"
-                      className={`${ui.button} ${ui.quiet}`}
-                      onClick={() => setLineup(order.filter((x) => x !== id))}
-                      aria-label={`${player.name} entfernen`}
-                    >
-                      Entfernen
-                    </button>
-                  </li>
-                );
-              })}
-            </ol>
-          )}
-          {order.length > 1 && (
-            <button
-              type="button"
-              className={`${ui.button} ${styles.shuffle}`}
-              onClick={() => setLineup(shuffled(order))}
-            >
-              Reihenfolge mischen
-            </button>
-          )}
-
-          <h3 className={styles.sub}>Verfügbar</h3>
-          <ul className={styles.pool} data-testid="pool">
-            {pool.map((player) => (
-              <li key={player.id}>
-                <button
-                  type="button"
-                  className={styles.chip}
-                  style={{ ['--player' as string]: player.color }}
-                  onClick={() => setLineup([...order, player.id])}
-                >
-                  {player.name}
-                </button>
-              </li>
-            ))}
-            {pool.length > 1 && (
-              <li>
-                <button
-                  type="button"
-                  className={`${ui.button} ${ui.quiet}`}
-                  onClick={() => setLineup([...order, ...pool.map((p) => p.id)])}
-                >
-                  Alle aufstellen
-                </button>
-              </li>
+                      <span className={styles.pos}>{index + 1}</span>
+                      <Avatar player={player} />
+                      <span className={styles.lineName}>{player.name}</span>
+                      <button
+                        type="button"
+                        className={styles.icon}
+                        onClick={() => move(index, -1)}
+                        disabled={index === 0}
+                        aria-label={`${player.name} nach oben`}
+                      >
+                        ↑
+                      </button>
+                      <button
+                        type="button"
+                        className={styles.icon}
+                        onClick={() => move(index, 1)}
+                        disabled={index === order.length - 1}
+                        aria-label={`${player.name} nach unten`}
+                      >
+                        ↓
+                      </button>
+                      <button
+                        type="button"
+                        className={styles.icon}
+                        onClick={() => toggleEdit(id)}
+                        aria-label={`${player.name} bearbeiten`}
+                        aria-pressed={editing === id}
+                        title="Bearbeiten"
+                      >
+                        <Pencil />
+                      </button>
+                      <button
+                        type="button"
+                        className={styles.icon}
+                        onClick={() => setLineup(order.filter((x) => x !== id))}
+                        aria-label={`${player.name} abwählen`}
+                        title="Aus der Reihenfolge nehmen"
+                      >
+                        ×
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
             )}
-          </ul>
-          <form className={styles.add} onSubmit={submitPlayer}>
-            <input
-              className={ui.input}
-              value={newName}
-              onChange={(event) => setNewName(event.target.value)}
-              placeholder="Neuer Spieler"
-              aria-label="Name des neuen Spielers"
-              maxLength={40}
-            />
-            <button type="submit" className={ui.button} disabled={!newName.trim() || !snapshot}>
-              Anlegen
-            </button>
-          </form>
-          <a href="#/einstellungen" className={styles.empty} data-testid="manage-players">
-            Spieler verwalten (umbenennen, entfernen)
-          </a>
-        </section>
-
-        <section className={styles.column} aria-labelledby="rules-title">
-          <h2 id="rules-title" className={styles.heading}>
-            Spielart
-          </h2>
-
-          <div className={styles.field}>
-            <span className={styles.label}>Vorlagen</span>
-            {templates.length > 0 && (
-              <ul className={styles.templates} data-testid="templates">
-                {templates.map((template) => (
-                  <li key={template.id}>
-                    <button
-                      type="button"
-                      className={styles.chip}
-                      onClick={() => applyTemplate(template)}
-                    >
-                      {template.name}
-                    </button>
-                    <button
-                      type="button"
-                      className={`${ui.button} ${ui.quiet}`}
-                      onClick={() => removeTemplate(template)}
-                      aria-label={`Vorlage ${template.name} löschen`}
-                    >
-                      ×
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-
-          <div className={styles.field}>
-            <span className={styles.label}>Startpunktzahl</span>
-            <div className={ui.segmented} role="group" aria-label="Startpunktzahl">
-              {START_SCORES.map((score) => (
-                <button
-                  key={score}
-                  type="button"
-                  aria-pressed={!customScore && config.startScore === score}
-                  onClick={() => {
-                    setCustomScore(false);
-                    set({ startScore: score });
-                  }}
-                >
-                  {score}
-                </button>
-              ))}
-              <button type="button" aria-pressed={customScore} onClick={() => setCustomScore(true)}>
-                Andere
+            {order.length > 1 && (
+              <button
+                type="button"
+                className={`${ui.button} ${styles.shuffle}`}
+                onClick={() => setLineup(shuffled(order))}
+              >
+                Reihenfolge mischen
               </button>
-            </div>
-            {customScore && (
-              <input
-                className={ui.input}
-                type="number"
-                min={2}
-                max={9999}
-                value={config.startScore}
-                onChange={(event) =>
-                  set({ startScore: Math.max(2, Number(event.target.value) || 2) })
-                }
-                aria-label="Eigene Startpunktzahl"
-              />
             )}
-          </div>
 
-          <div className={styles.twin}>
-            <label className={ui.field}>
-              Einwurf
-              <select
-                className={ui.input}
-                value={config.inRule}
-                onChange={(event) => set({ inRule: event.target.value as X01Config['inRule'] })}
-              >
-                {Object.entries(IN_LABEL).map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className={ui.field}>
-              Auswurf
-              <select
-                className={ui.input}
-                value={config.outRule}
-                onChange={(event) => set({ outRule: event.target.value as X01Config['outRule'] })}
-              >
-                {Object.entries(OUT_LABEL).map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-
-          <div className={styles.twin}>
-            <label className={ui.field}>
-              Legs zum Sieg
-              <input
-                className={ui.input}
-                type="number"
-                min={1}
-                value={config.legsToWin}
-                onChange={(event) =>
-                  set({ legsToWin: Math.max(1, Number(event.target.value) || 1) })
-                }
-              />
-            </label>
-            <label className={ui.field}>
-              Sätze zum Sieg
-              <select
-                className={ui.input}
-                value={config.setsToWin ?? 0}
-                onChange={(event) => {
-                  const value = Number(event.target.value);
-                  set({ setsToWin: value === 0 ? null : value });
-                }}
-              >
-                <option value={0}>Keine Sätze</option>
-                {[2, 3, 4, 5].map((n) => (
-                  <option key={n} value={n}>
-                    {n}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-
-          <label className={ui.field}>
-            Startreihenfolge pro Leg
-            <select
-              className={ui.input}
-              value={config.startOrder}
-              onChange={(event) =>
-                set({ startOrder: event.target.value as X01Config['startOrder'] })
-              }
-            >
-              {Object.entries(ORDER_LABEL).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
+            <h3 className={styles.sub}>Verfügbar</h3>
+            <ul className={styles.pool} data-testid="pool">
+              {pool.map((player) => (
+                <li
+                  key={player.id}
+                  className={styles.chip}
+                  data-editing={editing === player.id}
+                  style={{ ['--player' as string]: player.color }}
+                >
+                  <button
+                    type="button"
+                    className={styles.chipMain}
+                    onClick={() => setLineup([...order, player.id])}
+                  >
+                    <span className={styles.dot} aria-hidden="true" />
+                    {player.name}
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.chipEdit}
+                    onClick={() => toggleEdit(player.id)}
+                    aria-label={`${player.name} bearbeiten`}
+                    aria-pressed={editing === player.id}
+                    title="Bearbeiten"
+                  >
+                    <Pencil />
+                  </button>
+                </li>
               ))}
-            </select>
-          </label>
+              {pool.length > 1 && (
+                <li>
+                  <button
+                    type="button"
+                    className={`${ui.button} ${ui.quiet}`}
+                    onClick={() => setLineup([...order, ...pool.map((p) => p.id)])}
+                  >
+                    Alle aufstellen
+                  </button>
+                </li>
+              )}
+            </ul>
+            {pool.length === 0 && order.length > 0 && (
+              <p className={styles.empty}>Alle Spieler stehen in der Reihenfolge.</p>
+            )}
 
-          <label className={styles.check}>
-            <input
-              type="checkbox"
-              checked={config.continuePlaying}
-              onChange={(event) => set({ continuePlaying: event.target.checked })}
-            />
-            Nach dem Sieger die weiteren Plätze ausspielen
-          </label>
-          <label className={styles.check}>
-            <input
-              type="checkbox"
-              checked={config.roundLimit !== null}
-              onChange={(event) => set({ roundLimit: event.target.checked ? 20 : null })}
-            />
-            Rundenlimit
-            {config.roundLimit !== null && (
-              <input
-                className={`${ui.input} ${styles.small}`}
-                type="number"
-                min={1}
-                value={config.roundLimit}
-                onChange={(event) =>
-                  set({ roundLimit: Math.max(1, Number(event.target.value) || 1) })
-                }
-                aria-label="Runden bis zum Limit"
+            {editedPlayer && (
+              <PlayerEditor
+                key={editedPlayer.id}
+                player={editedPlayer}
+                onClose={() => setEditing(null)}
               />
             )}
-          </label>
 
-          <form className={styles.add} onSubmit={saveTemplate}>
-            <input
-              className={ui.input}
-              value={templateName}
-              onChange={(event) => setTemplateName(event.target.value)}
-              placeholder="Diese Einstellungen als Vorlage"
-              aria-label="Name der Vorlage"
-              maxLength={60}
-            />
-            <button type="submit" className={ui.button} disabled={!templateName.trim()}>
-              Vorlage speichern
-            </button>
-          </form>
+            <form className={styles.add} onSubmit={submitPlayer}>
+              <input
+                className={ui.input}
+                value={newName}
+                onChange={(event) => setNewName(event.target.value)}
+                placeholder="Neuer Spieler"
+                aria-label="Name des neuen Spielers"
+                maxLength={40}
+              />
+              <button type="submit" className={ui.button} disabled={!newName.trim() || !snapshot}>
+                Anlegen
+              </button>
+            </form>
 
-          <div className={styles.startRow}>
-            <button
-              type="button"
-              className={`${ui.button} ${ui.primary} ${ui.large}`}
-              disabled={!canStart}
-              onClick={start}
-              data-testid="start"
-            >
-              Spiel starten
-            </button>
+            {removed.length > 0 && (
+              <details className={styles.removed}>
+                <summary>Entfernte Spieler ({removed.length})</summary>
+                <ul>
+                  {removed.map((player) => (
+                    <li key={player.id}>
+                      <span>{player.name}</span>
+                      <button
+                        type="button"
+                        className={`${ui.button} ${ui.quiet}`}
+                        onClick={() => restore(player)}
+                        aria-label={`${player.name} wiederherstellen`}
+                      >
+                        Wiederherstellen
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
+          </section>
+
+          <section className={styles.card} aria-labelledby="rules-title">
+            <h2 id="rules-title" className={styles.heading}>
+              Spielart
+            </h2>
+
+            {templates.length > 0 && (
+              <Option label="Vorlagen">
+                <ul className={styles.templates} data-testid="templates">
+                  {templates.map((template) => (
+                    <li key={template.id} className={styles.template}>
+                      <button type="button" onClick={() => applyTemplate(template)}>
+                        {template.name}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => removeTemplate(template)}
+                        aria-label={`Vorlage ${template.name} löschen`}
+                      >
+                        ×
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </Option>
+            )}
+
+            <Option label="Startpunktzahl">
+              <div className={styles.tiles} role="group" aria-label="Startpunktzahl">
+                {START_SCORES.map((score) => (
+                  <button
+                    key={score}
+                    type="button"
+                    className={styles.tile}
+                    aria-pressed={!customScore && config.startScore === score}
+                    onClick={() => {
+                      setCustomScore(false);
+                      set({ startScore: score });
+                    }}
+                  >
+                    {score}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  className={`${styles.tile} ${styles.tileText}`}
+                  aria-pressed={customScore}
+                  onClick={() => setCustomScore(true)}
+                >
+                  Andere
+                </button>
+              </div>
+              {customScore && (
+                <input
+                  className={`${ui.input} ${styles.custom}`}
+                  type="number"
+                  min={2}
+                  max={9999}
+                  value={config.startScore}
+                  onChange={(event) =>
+                    set({ startScore: Math.max(2, Number(event.target.value) || 2) })
+                  }
+                  aria-label="Eigene Startpunktzahl"
+                />
+              )}
+            </Option>
+
+            <Option label="Einwurf">
+              <Segments
+                label="Einwurf"
+                value={config.inRule}
+                onChange={(inRule) => set({ inRule })}
+                options={Object.entries(IN_LABEL).map(([value, label]) => ({
+                  value: value as X01Config['inRule'],
+                  label: label.replace(' In', ''),
+                  title: label,
+                }))}
+              />
+            </Option>
+
+            <Option label="Auswurf">
+              <Segments
+                label="Auswurf"
+                value={config.outRule}
+                onChange={(outRule) => set({ outRule })}
+                options={Object.entries(OUT_LABEL).map(([value, label]) => ({
+                  value: value as X01Config['outRule'],
+                  label: label.replace(' Out', ''),
+                  title: label,
+                }))}
+              />
+            </Option>
+
+            <Option label="Legs zum Sieg">
+              <Stepper
+                label="Legs zum Sieg"
+                value={config.legsToWin}
+                min={1}
+                onChange={(legsToWin) => set({ legsToWin })}
+              />
+            </Option>
+
+            <Option label="Sätze zum Sieg">
+              <Segments
+                label="Sätze zum Sieg"
+                value={config.setsToWin ?? 0}
+                onChange={(value) => set({ setsToWin: value === 0 ? null : value })}
+                options={[
+                  { value: 0, label: 'Keine' },
+                  ...[2, 3, 4, 5].map((n) => ({ value: n, label: String(n) })),
+                ]}
+              />
+            </Option>
+
+            <Option label="Wer beginnt">
+              <Segments
+                label="Startreihenfolge pro Leg"
+                value={config.startOrder}
+                onChange={(startOrder) => set({ startOrder })}
+                options={Object.entries(ORDER_LABEL).map(([value, label]) => ({
+                  value: value as X01Config['startOrder'],
+                  label,
+                }))}
+              />
+            </Option>
+
+            <Option label="Weitere Plätze">
+              <label className={styles.toggle}>
+                <input
+                  type="checkbox"
+                  checked={config.continuePlaying}
+                  onChange={(event) => set({ continuePlaying: event.target.checked })}
+                />
+                Nach dem Sieger die weiteren Plätze ausspielen
+              </label>
+            </Option>
+
+            <Option label="Rundenlimit">
+              <label className={styles.toggle}>
+                <input
+                  type="checkbox"
+                  checked={config.roundLimit !== null}
+                  onChange={(event) => set({ roundLimit: event.target.checked ? 20 : null })}
+                />
+                Rundenlimit
+              </label>
+              {config.roundLimit !== null && (
+                <input
+                  className={`${ui.input} ${styles.small}`}
+                  type="number"
+                  min={1}
+                  value={config.roundLimit}
+                  onChange={(event) =>
+                    set({ roundLimit: Math.max(1, Number(event.target.value) || 1) })
+                  }
+                  aria-label="Runden bis zum Limit"
+                />
+              )}
+            </Option>
+
+            <form className={styles.templateForm} onSubmit={saveTemplate}>
+              <input
+                className={ui.input}
+                value={templateName}
+                onChange={(event) => setTemplateName(event.target.value)}
+                placeholder="Diese Einstellungen als Vorlage merken"
+                aria-label="Name der Vorlage"
+                maxLength={60}
+              />
+              <button type="submit" className={ui.button} disabled={!templateName.trim()}>
+                Vorlage speichern
+              </button>
+            </form>
+
+            {snapshot?.simulator && <SimulatorPanel playing={false} awaitingTakeout={false} />}
+          </section>
+        </div>
+      </main>
+
+      <footer className={styles.bar}>
+        <div className={styles.barInner}>
+          <div className={styles.summary}>
+            <span data-testid="start-summary">{summary}</span>
             {blockedReason && (
               <p className={styles.reason} data-testid="start-reason">
                 {blockedReason}
               </p>
             )}
           </div>
-          {snapshot?.simulator && <SimulatorPanel playing={false} awaitingTakeout={false} />}
-        </section>
-      </main>
+          <button
+            type="button"
+            className={`${ui.button} ${ui.primary} ${ui.large}`}
+            disabled={!canStart}
+            onClick={start}
+            data-testid="start"
+          >
+            Spiel starten
+          </button>
+        </div>
+      </footer>
     </div>
   );
 }

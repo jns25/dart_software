@@ -9,10 +9,16 @@
   text-decoration: none;
   transition:
     background var(--dur-fast),
-    border-color var(--dur-fast);
+    border-color var(--dur-fast),
+    transform var(--dur-fast) var(--ease),
+    box-shadow var(--dur-mid);
 }
 .button:hover:not(:disabled) {
   background: var(--surface-3);
+  border-color: color-mix(in srgb, var(--text-muted) 40%, var(--line));
+}
+.button:active:not(:disabled) {
+  transform: scale(0.97);
 }
 .button:disabled {
   opacity: 0.45;
@@ -24,21 +30,28 @@
   border-color: transparent;
   color: var(--accent-contrast);
   font-weight: 600;
-  box-shadow: 0 8px 22px -10px var(--accent);
+  box-shadow:
+    0 1px 0 rgb(255 255 255 / 0.25) inset,
+    0 10px 24px -12px var(--accent);
 }
 .primary:hover:not(:disabled) {
   background: var(--accent-grad);
-  filter: brightness(1.12);
-  box-shadow: 0 10px 28px -8px var(--accent);
+  border-color: transparent;
+  filter: brightness(1.1);
+  transform: translateY(-1px);
+  box-shadow:
+    0 1px 0 rgb(255 255 255 / 0.25) inset,
+    0 14px 28px -12px var(--accent);
 }
 
 .danger {
-  border-color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 70%, transparent);
   color: var(--danger);
   background: transparent;
 }
 .danger:hover:not(:disabled) {
   background: color-mix(in srgb, var(--danger) 14%, transparent);
+  border-color: var(--danger);
 }
 
 .quiet {
@@ -48,13 +61,15 @@
 }
 .quiet:hover:not(:disabled) {
   background: var(--surface-2);
+  border-color: transparent;
   color: var(--text);
 }
 
 .large {
-  min-height: 52px;
-  padding: 0 var(--space-5);
-  font-size: 1.1rem;
+  min-height: 54px;
+  padding: 0 var(--space-6);
+  font-size: 1.15rem;
+  border-radius: var(--radius-m);
 }
 
 .field {
@@ -71,9 +86,24 @@
   border: 1px solid var(--line);
   border-radius: var(--radius-s);
   color: var(--text);
+  transition:
+    border-color var(--dur-fast),
+    box-shadow var(--dur-fast);
+}
+.input:hover {
+  border-color: color-mix(in srgb, var(--text-muted) 45%, var(--line));
 }
 .input:focus-visible {
   border-color: var(--accent-strong);
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-strong) 25%, transparent);
+}
+select.input {
+  appearance: none;
+  padding-right: 34px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%238e9c9b' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
 }
 
 .row {
@@ -91,24 +121,38 @@
   margin-top: var(--space-5);
 }
 
-/* Segmented control: a row of mutually exclusive choices. */
+/* Segmented control: a row of mutually exclusive choices, the selected one a cream board segment. */
 .segmented {
   display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 3px;
+  background: var(--surface-1);
   border: 1px solid var(--line);
-  border-radius: var(--radius-s);
-  overflow: hidden;
+  border-radius: 11px;
 }
 .segmented button {
-  min-height: 38px;
+  min-height: 36px;
   padding: 0 var(--space-3);
-  background: var(--surface-1);
+  background: transparent;
   border: 0;
-  border-right: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--text-muted);
+  font-weight: 500;
+  transition:
+    background var(--dur-mid) var(--ease),
+    color var(--dur-fast),
+    transform var(--dur-fast) var(--ease);
 }
-.segmented button:last-child {
-  border-right: 0;
+.segmented button:hover:not([aria-pressed='true']) {
+  background: var(--surface-2);
+  color: var(--text);
+}
+.segmented button:active {
+  transform: scale(0.96);
 }
 .segmented button[aria-pressed='true'] {
-  background: var(--accent);
-  color: var(--accent-contrast);
+  background: var(--pick-bg);
+  color: var(--pick-text);
+  font-weight: 600;
 }

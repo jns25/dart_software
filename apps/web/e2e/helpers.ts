@@ -39,3 +39,10 @@ export async function turn(page: Page, darts: string[]): Promise<void> {
   for (const dart of darts) await throwDart(page, dart);
   await takeout(page);
 }
+
+/** Opens a folding group of the settings screen (id: source, look, sound, speech, data) if it is shut. */
+export async function openGroup(page: Page, id: string): Promise<void> {
+  const head = page.getByTestId(`group-${id}`).locator('button[aria-expanded]');
+  if ((await head.getAttribute('aria-expanded')) === 'false') await head.click();
+  await expect(head).toHaveAttribute('aria-expanded', 'true');
+}

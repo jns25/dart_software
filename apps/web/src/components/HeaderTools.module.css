@@ -13,8 +13,16 @@
   border: 1px solid var(--line);
   border-radius: 50%;
 }
+.icon {
+  transition:
+    background var(--dur-fast),
+    transform var(--dur-fast) var(--ease);
+}
 .icon:hover {
   background: var(--surface-2);
+}
+.icon:active {
+  transform: scale(0.92);
 }
 .icon[aria-pressed='true'] {
   color: var(--danger);
@@ -30,6 +38,11 @@
   color: var(--text-muted);
   font-size: 0.9rem;
   text-decoration: none;
+}
+.link {
+  transition:
+    background var(--dur-fast),
+    color var(--dur-fast);
 }
 .link:hover {
   background: var(--surface-2);

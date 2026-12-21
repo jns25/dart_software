@@ -119,10 +119,7 @@ export function SourceSection() {
 
   if (!info) {
     return (
-      <section className={styles.section} aria-labelledby="source-title">
-        <h2 id="source-title" className={styles.heading}>
-          Wurfquelle
-        </h2>
+      <section className={styles.section}>
         <p className={styles.hint}>Der Server ist nicht erreichbar.</p>
       </section>
     );
@@ -171,11 +168,7 @@ export function SourceSection() {
     });
 
   return (
-    <section className={styles.section} aria-labelledby="source-title" data-testid="source">
-      <h2 id="source-title" className={styles.heading}>
-        Wurfquelle
-      </h2>
-
+    <section className={styles.section} data-testid="source">
       <div className={styles.field}>
         <span className={styles.label}>Woher kommen die Würfe?</span>
         <div className={ui.segmented} role="group" aria-label="Wurfquelle">
