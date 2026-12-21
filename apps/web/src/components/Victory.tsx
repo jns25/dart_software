@@ -82,8 +82,10 @@ export function Victory({ state, color, onRematch, onNewGame, onUndo }: VictoryP
   return (
     <div className={styles.stage} style={{ ['--winner' as string]: color }}>
       <Confetti intensity="match" color={color} />
-      <div className={styles.rays} aria-hidden="true" />
-      <div className={styles.glow} aria-hidden="true" />
+      <div className={styles.backdrop} aria-hidden="true">
+        <div className={styles.rays} />
+        <div className={styles.glow} />
+      </div>
       <div className={styles.content} role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <svg className={styles.cup} viewBox="0 0 120 120" aria-hidden="true">
           <defs>
@@ -144,13 +146,7 @@ export function Victory({ state, color, onRematch, onNewGame, onUndo }: VictoryP
           ))}
         </ol>
 
-        <div className={ui.actions}>
-          <button type="button" className={ui.button} onClick={onUndo}>
-            Letzten Dart zurücknehmen
-          </button>
-          <button type="button" className={ui.button} onClick={onNewGame}>
-            Neues Spiel
-          </button>
+        <div className={styles.buttons}>
           <button
             ref={rematch}
             type="button"
@@ -160,6 +156,14 @@ export function Victory({ state, color, onRematch, onNewGame, onUndo }: VictoryP
           >
             Nochmal mit gleichen Einstellungen
           </button>
+          <div className={styles.secondary}>
+            <button type="button" className={`${ui.button} ${ui.quiet}`} onClick={onNewGame}>
+              Neues Spiel
+            </button>
+            <button type="button" className={`${ui.button} ${ui.quiet}`} onClick={onUndo}>
+              Letzten Dart zurücknehmen
+            </button>
+          </div>
         </div>
       </div>
     </div>

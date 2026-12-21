@@ -14,6 +14,14 @@
   animation: fade 0.5s ease-out;
 }
 
+/* Clips the oversized rays so they never make the screen scrollable. */
+.backdrop {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
 /* Slowly turning spotlight rays in the winner's colour. */
 .rays {
   position: absolute;
@@ -74,6 +82,9 @@
 }
 
 .name {
+  /* Room above and below, so the dot of a j and the descenders are not cut off by the text clip. */
+  padding: 0.14em 0.06em 0.1em;
+  margin-bottom: -0.1em;
   font-weight: 700;
   font-size: clamp(3.4rem, 13vmin, 8.5rem);
   letter-spacing: 0.01em;
@@ -224,4 +235,18 @@
   .cup {
     display: none;
   }
+}
+
+.buttons {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+  animation: rise 0.6s var(--ease) 0.8s both;
+}
+.secondary {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-1) var(--space-4);
 }
