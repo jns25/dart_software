@@ -8,6 +8,7 @@ import { UpdateBanner } from '../components/UpdateBanner';
 import { SimulatorPanel } from '../components/SimulatorPanel';
 import ui from '../components/ui.module.css';
 import { send } from '../lib/api';
+import { useDragOrder } from '../lib/dragOrder';
 import { useSettings } from '../lib/settings';
 import { useApp } from '../lib/socket';
 import styles from './StartScreen.module.css';
@@ -61,6 +62,20 @@ function Pencil() {
         strokeWidth="1.8"
         strokeLinejoin="round"
       />
+    </svg>
+  );
+}
+
+/** Six dots: the handle for dragging a player to another place. */
+function Grip() {
+  return (
+    <svg viewBox="0 0 12 18" width="12" height="18" aria-hidden="true" fill="currentColor">
+      {[3, 9, 15].map((y) => (
+        <g key={y}>
+          <circle cx="3" cy={y} r="1.5" />
+          <circle cx="9" cy={y} r="1.5" />
+        </g>
+      ))}
     </svg>
   );
 }
@@ -207,6 +222,7 @@ export function StartScreen({ snapshot, onStarted }: StartScreenProps) {
   const pool = players.filter((p) => !order.includes(p.id));
   const editedPlayer = editing ? (byId.get(editing) ?? null) : null;
   const connection = snapshot?.connection;
+  const sorter = useDragOrder(order, setLineup);
   const canStart = !!connection?.canStart && order.length > 0 && !starting;
   const blockedReason = !snapshot
     ? 'Keine Verbindung zum Server'
@@ -217,14 +233,6 @@ export function StartScreen({ snapshot, onStarted }: StartScreenProps) {
         : null;
 
   const set = (patch: Partial<X01Config>) => setConfig((c) => ({ ...c, ...patch }));
-
-  function move(index: number, delta: number) {
-    const target = index + delta;
-    if (target < 0 || target >= order.length) return;
-    const next = [...order];
-    [next[index], next[target]] = [next[target] as string, next[index] as string];
-    setLineup(next);
-  }
 
   function toggleEdit(id: string) {
     setEditing((current) => (current === id ? null : id));
@@ -294,36 +302,34 @@ export function StartScreen({ snapshot, onStarted }: StartScreenProps) {
               <p className={styles.empty}>Tippe unten auf einen Spieler, um ihn aufzustellen.</p>
             ) : (
               <ol className={styles.lineup} data-testid="lineup">
-                {order.map((id, index) => {
+                {sorter.shown.map((id, index) => {
                   const player = byId.get(id)!;
+                  const dragging = sorter.dragId === id;
                   return (
                     <li
                       key={id}
-                      className={styles.line}
+                      ref={sorter.setRow(id)}
+                      className={`${styles.line} ${dragging ? styles.dragging : ''}`}
                       data-editing={editing === id}
-                      style={{ ['--player' as string]: player.color }}
+                      data-dragging={dragging}
+                      style={{
+                        ['--player' as string]: player.color,
+                        transform: dragging ? `translateY(${sorter.offset}px)` : undefined,
+                      }}
                     >
+                      <button
+                        type="button"
+                        className={styles.grip}
+                        data-grip
+                        aria-label={`${player.name} verschieben`}
+                        title="Ziehen zum Sortieren (oder Pfeiltasten hoch und runter)"
+                        {...sorter.gripProps(id)}
+                      >
+                        <Grip />
+                      </button>
                       <span className={styles.pos}>{index + 1}</span>
                       <Avatar player={player} />
                       <span className={styles.lineName}>{player.name}</span>
-                      <button
-                        type="button"
-                        className={styles.icon}
-                        onClick={() => move(index, -1)}
-                        disabled={index === 0}
-                        aria-label={`${player.name} nach oben`}
-                      >
-                        ↑
-                      </button>
-                      <button
-                        type="button"
-                        className={styles.icon}
-                        onClick={() => move(index, 1)}
-                        disabled={index === order.length - 1}
-                        aria-label={`${player.name} nach unten`}
-                      >
-                        ↓
-                      </button>
                       <button
                         type="button"
                         className={styles.icon}

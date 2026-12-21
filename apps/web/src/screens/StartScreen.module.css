@@ -141,7 +141,7 @@
 
 .line {
   display: grid;
-  grid-template-columns: 2ch 34px 1fr auto auto auto auto;
+  grid-template-columns: 20px 2ch 34px 1fr auto auto;
   align-items: center;
   gap: var(--space-2);
   padding: 6px var(--space-2) 6px var(--space-3);
@@ -158,6 +158,46 @@
 }
 .line[data-editing='true'] {
   box-shadow: 0 0 0 1px var(--player) inset;
+}
+
+/* The drag handle at the left of a row. */
+.grip {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 34px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-s);
+  color: var(--text-muted);
+  cursor: grab;
+  touch-action: none;
+  opacity: 0.6;
+  transition:
+    color var(--dur-fast),
+    opacity var(--dur-fast);
+}
+.line:hover .grip,
+.grip:focus-visible {
+  opacity: 1;
+  color: var(--text);
+}
+.grip:active {
+  cursor: grabbing;
+}
+
+/* The grabbed row floats above the others and follows the pointer. */
+.dragging {
+  position: relative;
+  z-index: 2;
+  background: var(--surface-3);
+  box-shadow:
+    0 0 0 1px var(--player) inset,
+    0 14px 28px -12px rgb(0 0 0 / 0.6);
+  transition: box-shadow var(--dur-mid);
+  animation: none;
+  cursor: grabbing;
 }
 
 .pos {
